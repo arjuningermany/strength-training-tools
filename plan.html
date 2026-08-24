@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programme and logbook | Strength tools</title>
+<meta name="description" content="Build a week of training from a goal, the days you have and the kit you own. Then log sets, watch estimated one-rep maxes and weekly volume per muscle, and get told when to add load.">
+<meta name="author" content="Arjun">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;1,400&family=Karla:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  .sess{border:1px solid var(--line); background:var(--panel); border-radius:5px; padding:20px 20px; margin:0 0 14px}
+  .sess h3{font-family:var(--serif); font-size:19px; font-weight:600; margin:0 0 3px}
+  .sess .dayno{font-family:var(--mono); font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--ember); margin:0 0 14px}
+  .slot{padding:12px 0; border-top:1px solid var(--line)}
+  .slot:first-of-type{border-top:0; padding-top:2px}
+  .slot .sname{font-size:16px; color:var(--ink); font-weight:600; margin:0 0 3px}
+  .slot .sfam{font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); margin:0 0 5px}
+  .slot .sdose{font-family:var(--mono); font-size:12.5px; color:var(--steel); margin:0 0 4px}
+  .slot .salt{font-size:13.5px; color:var(--faint); margin:0}
+  .volrow{margin:0 0 11px}
+  .volrow .vl{display:flex; justify-content:space-between; gap:10px; font-size:14px}
+  .volrow .vl span:last-child{font-family:var(--mono); font-size:12.5px; color:var(--dim)}
+  .logform{display:grid; grid-template-columns:1.6fr .8fr .8fr .8fr auto; gap:10px; align-items:end}
+  .logform label{font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); display:block; margin:0 0 5px}
+  .exrow{border-top:1px solid var(--line); padding:14px 0}
+  .exrow:first-child{border-top:0}
+  .exrow .eh{display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap}
+  .exrow .en{font-size:16.5px; color:var(--ink); font-weight:600}
+  .exrow .e1{font-family:var(--mono); font-size:12.5px; color:var(--steel)}
+  .exrow .hist{font-family:var(--mono); font-size:12.5px; color:var(--faint); margin:6px 0 0}
+  .exrow .advice{font-size:14.5px; color:var(--dim); margin:8px 0 0}
+  .exrow .advice b{color:var(--good)}
+  .exrow .advice b.hold{color:var(--brass)}
+  .exrow .advice b.back{color:var(--warn)}
+  .spark{display:block; margin:8px 0 0}
+  .today{list-style:none; margin:0; padding:0}
+  .today li{display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid var(--line); font-size:14.5px; color:var(--dim)}
+  .today li:first-child{border-top:0}
+  .today li b{color:var(--ink); font-weight:600}
+  .today button{background:none; border:0; color:var(--warn); font-family:var(--mono); font-size:11px; cursor:pointer; padding:4px 8px; min-height:32px}
+  textarea{width:100%; min-height:110px; font-family:var(--mono); font-size:12.5px; background:var(--sunk); color:var(--dim); border:1px solid var(--line2); border-radius:4px; padding:11px}
+  .btnrow{display:flex; gap:10px; flex-wrap:wrap; margin:14px 0 0}
+  @media (max-width:640px){
+    .logform{grid-template-columns:1fr 1fr; }
+    .logform .wide{grid-column:1 / -1}
+    .sess{padding:18px 16px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<a class="back" href="index.html">&larr; All tools</a>
+
+<p class="eyebrow">Autoregulation &nbsp;&middot;&nbsp; the plan meets the day you had</p>
+<h1>Programme<br><em>and logbook</em></h1>
+<p class="byline">Made by Arjun &middot; Berlin &middot; &copy; 2026</p>
+<p class="lede">Build a week from a goal, the days you actually have and the kit you actually own. Then log what you lifted and let the numbers tell you when to add load, when to hold, and when to back off.</p>
+
+<details class="notice">
+  <summary>
+    <span class="sumlab">Read this before you use any of it</span>
+    <span class="always">This is a personal planning aid, not coaching. Nothing here is medical advice. You train entirely at your own risk.</span>
+  </summary>
+  <ul>
+    <li><strong>A generated plan is not a coached plan.</strong> This tool arranges movement families into sessions using published group averages. It has never seen you lift, knows nothing about your injury history, and cannot tell whether a given exercise suits your body.</li>
+    <li><strong>The estimated one-rep max is an estimate.</strong> Rep-max formulas are rough, and get rougher above about ten reps. Never load a bar on the basis of a number this page produced without testing it first.</li>
+    <li><strong>The progression advice is a rule of thumb.</strong> It looks at the numbers you typed and nothing else. It does not know you slept badly, that your knee hurts, or that your technique degraded on the last set. Your judgement outranks it, every time.</li>
+    <li><strong>Not medical advice.</strong> Nothing here is medical, physiotherapeutic, or professional advice of any kind. If you have an injury or a condition, speak to a doctor before starting or changing a programme.</li>
+    <li><strong>Your data stays in your browser.</strong> Nothing is uploaded anywhere. It also means it can vanish when you clear your browser data, so export anything you care about.</li>
+    <li><strong>You accept the risk.</strong> No warranty is given as to accuracy, completeness or suitability. No liability is accepted for any injury, loss or damage arising from use of this page.</li>
+  </ul>
+</details>
+
+<div class="hrule"></div>
+
+<p class="sech">Build the week</p>
+<div class="controls">
+  <div class="crow" id="goalchips"><span class="rowlab">Goal</span></div>
+  <div class="crow" id="daychips"><span class="rowlab">Days</span></div>
+  <div class="crow" id="kitchips"><span class="rowlab">Kit</span></div>
+  <div class="crow" id="lvchips"><span class="rowlab">Level</span></div>
+  <div class="crow"><button class="btn ghost" type="button" id="reshuffle">Different exercises, same shape</button></div>
+</div>
+
+<div id="planhead"></div>
+<div id="plan"></div>
+
+<div class="panel">
+  <h3>Before the first set</h3>
+  <p>Five minutes of something that raises your temperature, then a few dynamic movements through the ranges you are about to load, then ramp-up sets on the first compound: roughly half the working weight, then seventy percent, then ninety, a few reps each. That is the whole warm-up.</p>
+  <p>Long static stretching before lifting is not useful and can blunt performance. Save it for afterwards if you like it. The evidence linking any warm-up to lower injury rates in a gym is thin, but the injury sites that do show up in the surveys are consistent: shoulder, lower back, knee, and wrist. Those are the joints worth spending your five minutes on.</p>
+</div>
+
+<div class="hrule"></div>
+
+<p class="sech">Logbook</p>
+<div class="panel">
+  <p id="storenote" class="cnote" style="margin-bottom:14px"></p>
+  <div class="logform">
+    <div class="wide">
+      <label for="lname">Exercise</label>
+      <input type="text" id="lname" list="allex" placeholder="Back squat" autocomplete="off">
+      <datalist id="allex"></datalist>
+    </div>
+    <div><label for="lw">Weight kg</label><input type="number" id="lw" step="0.5" min="0" placeholder="100"></div>
+    <div><label for="lr">Reps</label><input type="number" id="lr" step="1" min="1" placeholder="5"></div>
+    <div><label for="lrir">Reps left</label><input type="number" id="lrir" step="1" min="0" placeholder="2"></div>
+    <div class="wide"><button class="btn" type="button" id="addset">Log the set</button></div>
+  </div>
+  <p style="color:var(--faint); font-size:13.5px; margin:14px 0 0">Bodyweight exercises: leave the weight at zero and log reps only. Reps left means how many more you honestly had in you when you stopped.</p>
+</div>
+
+<div id="todaybox"></div>
+<div id="progress"></div>
+<div id="volbox"></div>
+
+<div class="panel">
+  <h3>Your data</h3>
+  <p>Everything lives in this browser only. Copy the text below to keep a backup, or paste a previous backup in and load it.</p>
+  <textarea id="dump" spellcheck="false"></textarea>
+  <div class="btnrow">
+    <button class="btn ghost" type="button" id="refresh">Show current data</button>
+    <button class="btn ghost" type="button" id="download">Download as a file</button>
+    <button class="btn ghost" type="button" id="load">Load from the box</button>
+    <button class="btn danger" type="button" id="clear">Delete everything</button>
+  </div>
+</div>
+
+<footer class="credit">
+  <div class="rule"></div>
+  <p><strong>Made by Arjun.</strong> &copy; 2026 Arjun &middot; All rights reserved.</p>
+  <p class="fine">This compilation, structure, and interactive design are the original work of Arjun. The training principles are common knowledge; the split templates, the volume accounting, the progression logic and these tools are mine.</p>
+  <p class="fine">Weekly set volume is counted fractionally: a set counts once for a muscle it trains directly and half for one it only assists. Estimated one-rep maxes use the Epley formula with reps in reserve added to the rep count, and become unreliable past roughly twelve total reps.</p>
+  <p class="fine"><strong>Disclaimer.</strong> This page is a personal planning and logging aid provided as-is, for information only. It is not coaching, instruction, medical, physiotherapeutic, or professional advice of any kind, and it is not a substitute for a qualified coach or a doctor. Generated programmes, estimated maxima and progression suggestions are general information derived from group-average research and simple arithmetic, not prescriptions for any individual, and they take no account of your health, history or technique. No warranty is given as to accuracy, completeness, or suitability for any person. You train entirely at your own risk, and no liability is accepted for any injury, loss, or damage however arising from use of this page. Consult a physician before beginning or changing any exercise programme.</p>
+</footer>
+
+</div>
+
+<script src="library.js"></script>
+<script>
+(function(){
+
+  /* ================= storage ================= */
+  var KEY = "arjun-strength-log-v1";
+  var canStore = true;
+  var mem = { sets: [] };
+
+  function load(){
+    try{
+      var raw = window.localStorage.getItem(KEY);
+      canStore = true;
+      if(!raw) return { sets: [] };
+      var o = JSON.parse(raw);
+      return (o && Array.isArray(o.sets)) ? o : { sets: [] };
+    }catch(err){
+      canStore = false;
+      return mem;
+    }
+  }
+  function save(){
+    mem = DATA;
+    try{ window.localStorage.setItem(KEY, JSON.stringify(DATA)); canStore = true; }
+    catch(err){ canStore = false; }
+    noteStore();
+  }
+  var DATA = load();
+
+  function noteStore(){
+    document.getElementById("storenote").textContent = canStore
+      ? "Saved in this browser on this device. Nothing leaves it, and nothing syncs anywhere."
+      : "This browser is not letting the page store anything, so the log will only last until you reload. Copy your data out of the box at the bottom before you go.";
+  }
+
+  /* ================= builder ================= */
+  var B = { goal:"size", days:3, kit:"gym", lv:2, seed:1 };
+
+  var KITS = [
+    {id:"gym",  name:"Full gym"},
+    {id:"db",   name:"Dumbbells at home"},
+    {id:"band", name:"Bands only"},
+    {id:"none", name:"Nothing at all"}
+  ];
+
+  function pool(){
+    if(B.kit === "gym") return GYM.map(norm);
+    var maxTier = B.kit === "db" ? 2 : (B.kit === "band" ? 1 : 0);
+    return HOME.filter(function(e){ return e.tier <= maxTier; }).map(norm);
+  }
+  function norm(e){
+    return { n:e.n, f:e.f, lv:e.lv, pri:e.pri, sec:e.sec, kit:e.kit, acc:!!e.acc };
+  }
+
+  function chip(label, on, fn, dotCol){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip" + (on ? " on" : "");
+    if(dotCol){
+      var d = document.createElement("span");
+      d.className = "dot"; d.style.background = dotCol; b.appendChild(d);
+    }
+    b.appendChild(document.createTextNode(label));
+    b.onclick = fn;
+    return b;
+  }
+
+  function drawBuildChips(){
+    var g = document.getElementById("goalchips");
+    g.innerHTML = '<span class="rowlab">Goal</span>';
+    GOALS.forEach(function(x){
+      g.appendChild(chip(x.name, B.goal === x.id, function(){ B.goal = x.id; drawBuildChips(); build(); }));
+    });
+
+    var d = document.getElementById("daychips");
+    d.innerHTML = '<span class="rowlab">Days</span>';
+    [2,3,4,5].forEach(function(n){
+      d.appendChild(chip(n + " a week", B.days === n, function(){ B.days = n; drawBuildChips(); build(); }));
+    });
+
+    var k = document.getElementById("kitchips");
+    k.innerHTML = '<span class="rowlab">Kit</span>';
+    KITS.forEach(function(x){
+      k.appendChild(chip(x.name, B.kit === x.id, function(){ B.kit = x.id; drawBuildChips(); build(); }));
+    });
+
+    var l = document.getElementById("lvchips");
+    l.innerHTML = '<span class="rowlab">Level</span>';
+    LEVELS.forEach(function(x){
+      l.appendChild(chip(x.name + " and below", B.lv === x.lv, function(){ B.lv = x.lv; drawBuildChips(); build(); }, x.col));
+    });
+  }
+
+  /* deterministic shuffle so "different exercises" is repeatable per seed */
+  function rank(name, salt){
+    var h = salt * 2654435761;
+    for(var i = 0; i < name.length; i++){ h = (h ^ name.charCodeAt(i)) * 16777619 % 2147483647; }
+    return h;
+  }
+
+  function build(){
+    var goal = GOALS.filter(function(x){ return x.id === B.goal; })[0];
+    var sessions = SPLITS[B.days];
+    var P = pool().filter(function(e){ return e.lv <= B.lv; });
+
+    var usedWeek = {};
+    var out = [];
+    var weekItems = [];
+
+    sessions.forEach(function(sess, si){
+      var usedSess = {};
+      var slots = [];
+      sess.slots.forEach(function(fam, qi){
+        var acc = (fam === "iso" || fam === "core");
+        var cands = P.filter(function(e){ return e.f === fam; });
+        /* a compound slot wants a compound: keep single-joint movements out of it
+           unless they are the only thing available at this kit level */
+        if(!acc){
+          var compounds = cands.filter(function(e){ return !e.acc; });
+          if(compounds.length) cands = compounds;
+        }
+        if(!cands.length){
+          slots.push({ empty:true, fam:fam });
+          return;
+        }
+        cands = cands.slice().sort(function(a, b){
+          return rank(a.n, B.seed + si * 7 + qi) - rank(b.n, B.seed + si * 7 + qi);
+        });
+        var sets = acc ? goal.setsAcc : goal.setsMain;
+        var reps = acc ? goal.accRange : goal.repRange;
+
+        var pick = null;
+        var i;
+        for(i = 0; i < cands.length; i++){ if(!usedSess[cands[i].n] && !usedWeek[cands[i].n]){ pick = cands[i]; break; } }
+        if(!pick) for(i = 0; i < cands.length; i++){ if(!usedSess[cands[i].n]){ pick = cands[i]; break; } }
+
+        /* the family is exhausted for this session: add sets to what is already
+           there rather than repeating an exercise under a second heading */
+        if(!pick){
+          slots.push({ merged:true, fam:fam, ex:cands[0], sets:sets, reps:reps });
+          weekItems.push({ pri:cands[0].pri, sec:cands[0].sec, sets:sets });
+          return;
+        }
+
+        usedSess[pick.n] = true; usedWeek[pick.n] = true;
+        var alts = cands.filter(function(c){ return c.n !== pick.n; }).slice(0, 2).map(function(c){ return c.n; });
+
+        slots.push({ ex:pick, fam:fam, sets:sets, reps:reps, alts:alts, first:(qi === 0) });
+        weekItems.push({ pri:pick.pri, sec:pick.sec, sets:sets });
+      });
+      out.push({ name:sess.name, slots:slots });
+    });
+
+    /* header */
+    document.getElementById("planhead").innerHTML =
+      '<div class="panel"><p><span class="k">' + goal.name + '</span>, ' + B.days +
+      ' days a week, ' + KITS.filter(function(x){ return x.id === B.kit; })[0].name.toLowerCase() +
+      '. Rest ' + goal.rest.toLowerCase() + ' between sets and finish every working set at ' + goal.rir.toLowerCase() +
+      '. The first exercise in each session is the one to do while you are fresh.</p></div>';
+
+    /* sessions */
+    var h = "";
+    out.forEach(function(s, i){
+      h += '<div class="sess"><p class="dayno">Session ' + (i + 1) + '</p><h3>' + s.name + '</h3>';
+      s.slots.forEach(function(sl){
+        if(sl.empty){
+          h += '<div class="slot"><p class="sfam">' + famName(sl.fam) + '</p>' +
+               '<p class="sname" style="color:var(--warn)">No option at this kit level</p>' +
+               '<p class="salt">This pattern needs equipment you have not selected. The home page explains what to buy first.</p></div>';
+          return;
+        }
+        if(sl.merged){
+          h += '<div class="slot"><p class="sfam">' + famName(sl.fam) + ' &middot; extra sets</p>' +
+               '<p class="sname">' + sl.sets + ' more sets of ' + sl.ex.n + '</p>' +
+               '<p class="sdose">' + sl.sets + ' x ' + sl.reps + ' reps</p>' +
+               '<p class="salt">This is the only option for this pattern with the kit selected, so the volume goes on as extra sets rather than as a second exercise.</p></div>';
+          return;
+        }
+        h += '<div class="slot">';
+        h += '<p class="sfam">' + famName(sl.fam) + (sl.first ? ' &middot; priority' : '') + '</p>';
+        h += '<p class="sname">' + sl.ex.n + '</p>';
+        h += '<p class="sdose">' + sl.sets + ' x ' + sl.reps + ' reps &nbsp;&middot;&nbsp; ' + sl.ex.kit + '</p>';
+        if(sl.alts.length) h += '<p class="salt">Or: ' + sl.alts.join(", ") + '</p>';
+        h += '</div>';
+      });
+      h += '</div>';
+    });
+
+    /* weekly volume */
+    var vol = fractionalVolume(weekItems);
+    var keys = Object.keys(vol).sort(function(a, b){ return vol[b] - vol[a]; });
+    var vh = '<div class="panel"><h3>Where the week lands</h3>' +
+      '<p>Weekly sets per muscle, counting a set once where it trains a muscle directly and half where it only assists. The benchmark for this goal is <span class="k">' +
+      goal.target + ' sets per muscle</span>.</p>';
+    keys.forEach(function(m){
+      var v = vol[m];
+      var pct = Math.min(100, (v / (goal.target * 2)) * 100);
+      var cls = v < goal.target * 0.7 ? "under" : (v > goal.target * 2 ? "over" : "");
+      vh += '<div class="volrow"><div class="vl"><span>' + m + '</span><span>' + trim(v) + '</span></div>' +
+            '<div class="bar"><span class="' + cls + '" style="width:' + pct + '%"></span></div></div>';
+    });
+    vh += '<p style="margin-top:16px; margin-bottom:0; color:var(--faint); font-size:14px">A muscle sitting well under the benchmark is not a failure of the plan, it is a consequence of the split. If you care about it specifically, add a direct set or two and take them from somewhere already above the line.</p></div>';
+
+    document.getElementById("plan").innerHTML = h + vh;
+  }
+  function trim(n){ return (Math.round(n * 10) / 10).toString(); }
+
+  document.getElementById("reshuffle").onclick = function(){ B.seed = B.seed + 1; build(); };
+
+  /* ================= logbook ================= */
+  var ALL = GYM.concat(HOME);
+  (function(){
+    var dl = document.getElementById("allex");
+    var names = ALL.map(function(e){ return e.n; }).sort();
+    dl.innerHTML = names.map(function(n){ return '<option value="' + n + '"></option>'; }).join("");
+  })();
+
+  function lookup(name){
+    var k = name.trim().toLowerCase();
+    var hit = ALL.filter(function(e){ return e.n.toLowerCase() === k; });
+    return hit.length ? hit[0] : null;
+  }
+  function today(){
+    var d = new Date();
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function pad(n){ return n < 10 ? "0" + n : "" + n; }
+
+  document.getElementById("addset").onclick = function(){
+    var n = document.getElementById("lname").value.trim();
+    var w = parseFloat(document.getElementById("lw").value) || 0;
+    var r = parseInt(document.getElementById("lr").value, 10);
+    var rir = parseInt(document.getElementById("lrir").value, 10);
+    if(!n || !r || r < 1){
+      alert("An exercise name and a rep count are the minimum.");
+      return;
+    }
+    if(isNaN(rir) || rir < 0) rir = 0;
+    DATA.sets.push({ d:today(), n:n, w:w, r:r, rir:rir });
+    save();
+    document.getElementById("lr").value = "";
+    document.getElementById("lrir").value = "";
+    render();
+  };
+
+  function render(){
+    renderToday();
+    renderProgress();
+    renderVol();
+    document.getElementById("dump").value = DATA.sets.length ? JSON.stringify(DATA) : "";
+  }
+
+  function renderToday(){
+    var t = today();
+    var mine = DATA.sets.filter(function(s){ return s.d === t; });
+    if(!mine.length){
+      document.getElementById("todaybox").innerHTML = "";
+      return;
+    }
+    var h = '<div class="panel"><h3>Today</h3><ul class="today">';
+    mine.forEach(function(s){
+      var idx = DATA.sets.indexOf(s);
+      var est = e1rm(s.w, s.r, s.rir);
+      h += '<li><span><b>' + esc(s.n) + '</b> &nbsp; ' + (s.w ? s.w + " kg x " : "") + s.r + ' reps, ' + s.rir + ' left' +
+           (est ? ' &nbsp;&middot;&nbsp; e1RM ' + trim(est.value) + (est.shaky ? " (rough)" : "") : "") +
+           '</span><button type="button" data-del="' + idx + '">remove</button></li>';
+    });
+    h += '</ul></div>';
+    var box = document.getElementById("todaybox");
+    box.innerHTML = h;
+    var dels = box.querySelectorAll("[data-del]");
+    for(var i = 0; i < dels.length; i++){
+      dels[i].onclick = function(){
+        DATA.sets.splice(parseInt(this.getAttribute("data-del"), 10), 1);
+        save(); render();
+      };
+    }
+  }
+
+  function esc(s){ return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+  function renderProgress(){
+    if(!DATA.sets.length){
+      document.getElementById("progress").innerHTML =
+        '<div class="panel"><h3>Progress</h3><p>Log a few sets and this fills in: best estimated max per lift, the last three sessions, and whether the numbers say add load, hold, or back off.</p></div>';
+      return;
+    }
+    var goal = GOALS.filter(function(x){ return x.id === B.goal; })[0];
+    var band = parseRange(goal.repRange);
+
+    /* group by exercise, then by date */
+    var byEx = {};
+    DATA.sets.forEach(function(s){
+      if(!byEx[s.n]) byEx[s.n] = {};
+      if(!byEx[s.n][s.d]) byEx[s.n][s.d] = [];
+      byEx[s.n][s.d].push(s);
+    });
+
+    var names = Object.keys(byEx).sort();
+    var h = '<div class="panel"><h3>Progress</h3>' +
+      '<p style="margin-bottom:18px">Estimated maxima come from the Epley formula with your reps left folded in. They are rough by nature and get rougher above twelve total reps. The advice below assumes the rep range for <span class="k">' +
+      goal.name.toLowerCase() + '</span>, which is ' + goal.repRange + ' reps.</p>';
+
+    names.forEach(function(n){
+      var dates = Object.keys(byEx[n]).sort();
+      var series = dates.map(function(d){
+        var best = 0;
+        byEx[n][d].forEach(function(s){
+          var e = e1rm(s.w, s.r, s.rir);
+          if(e && e.value > best) best = e.value;
+        });
+        return { d:d, v:best, sets:byEx[n][d] };
+      });
+      var weighted = series.filter(function(p){ return p.v > 0; });
+      var best = 0;
+      weighted.forEach(function(p){ if(p.v > best) best = p.v; });
+      var last = series[series.length - 1];
+
+      h += '<div class="exrow">';
+      h += '<div class="eh"><span class="en">' + esc(n) + '</span>' +
+           (best ? '<span class="e1">best e1RM ' + trim(best) + ' kg</span>' : '<span class="e1">bodyweight</span>') + '</div>';
+      h += '<p class="hist">' + series.slice(-3).map(function(p){
+             return p.d.slice(5) + ": " + p.sets.map(function(s){ return (s.w ? s.w + "x" : "") + s.r; }).join(", ");
+           }).join("  |  ") + '</p>';
+      if(weighted.length > 1) h += spark(weighted.map(function(p){ return p.v; }));
+      h += '<p class="advice">' + advise(series, weighted, best, band, lookup(n)) + '</p>';
+      h += '</div>';
+    });
+
+    h += '</div>';
+    document.getElementById("progress").innerHTML = h;
+  }
+
+  function parseRange(s){
+    var m = s.match(/(\d+)\s*-\s*(\d+)/);
+    return m ? { lo:parseInt(m[1], 10), hi:parseInt(m[2], 10) } : { lo:6, hi:12 };
+  }
+
+  function advise(series, weighted, best, band, ex){
+    var last = series[series.length - 1];
+    var sets = last.sets;
+    var minReps = Math.min.apply(null, sets.map(function(s){ return s.r; }));
+    var maxRir = Math.max.apply(null, sets.map(function(s){ return s.rir; }));
+    var isBody = sets.every(function(s){ return !s.w; });
+
+    /* two sessions of falling estimated max is the back-off signal */
+    if(weighted.length >= 3){
+      var a = weighted[weighted.length - 3].v, b = weighted[weighted.length - 2].v, c = weighted[weighted.length - 1].v;
+      if(c < b && b < a && c < best * 0.95){
+        return '<b class="back">Back off.</b> Three sessions of declining estimated max. Cut the load about ten percent for a week, or take the week lighter across the board, then build back. This is usually recovery rather than the programme.';
+      }
+    }
+
+    if(minReps >= band.hi && maxRir <= 1){
+      if(isBody){
+        return '<b>Make it harder.</b> Every set hit the top of the range with nothing left. Pull the next lever: more range, slower descent, worse leverage, or one limb instead of two.';
+      }
+      return '<b>Add load.</b> Every set hit the top of the range with one rep or less in reserve. Put on the smallest increment the gym has and expect to drop back toward the bottom of the range.';
+    }
+    if(minReps >= band.hi){
+      return '<b class="hold">Nearly.</b> You are at the top of the range but still leaving reps in the tank. Take one more set closer to the edge before you add weight.';
+    }
+    if(minReps < band.lo){
+      return '<b class="hold">Too heavy for this range.</b> The reps fell below ' + band.lo + '. Hold this weight until the reps come back into the band rather than adding more.';
+    }
+    return '<b class="hold">Add a rep.</b> Still inside the range. Take one more rep on one set next session and leave the load alone.';
+  }
+
+  function spark(vals){
+    var w = 220, hgt = 34, p = 3;
+    var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+    var span = (max - min) || 1;
+    var pts = vals.map(function(v, i){
+      var x = p + (i / (vals.length - 1)) * (w - p * 2);
+      var y = hgt - p - ((v - min) / span) * (hgt - p * 2);
+      return x.toFixed(1) + "," + y.toFixed(1);
+    }).join(" ");
+    return '<svg class="spark" width="' + w + '" height="' + hgt + '" viewBox="0 0 ' + w + ' ' + hgt + '" aria-hidden="true">' +
+           '<polyline points="' + pts + '" fill="none" stroke="var(--steel)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+  }
+
+  function renderVol(){
+    if(!DATA.sets.length){ document.getElementById("volbox").innerHTML = ""; return; }
+    var goal = GOALS.filter(function(x){ return x.id === B.goal; })[0];
+    var since = new Date(); since.setDate(since.getDate() - 6);
+    var cutoff = since.getFullYear() + "-" + pad(since.getMonth() + 1) + "-" + pad(since.getDate());
+
+    var items = [], unknown = {};
+    DATA.sets.forEach(function(s){
+      if(s.d < cutoff) return;
+      var ex = lookup(s.n);
+      if(!ex){ unknown[s.n] = true; return; }
+      items.push({ pri:ex.pri, sec:ex.sec, sets:1 });
+    });
+
+    var vol = fractionalVolume(items);
+    var keys = Object.keys(vol).sort(function(a, b){ return vol[b] - vol[a]; });
+    var h = '<div class="panel"><h3>Last seven days</h3>';
+    if(!keys.length){
+      h += '<p>No sets in the last seven days that map to an exercise in the library.</p>';
+    }else{
+      h += '<p>Sets per muscle over the last seven days against the benchmark of <span class="k">' + goal.target + '</span> for this goal.</p>';
+      keys.forEach(function(m){
+        var v = vol[m];
+        var pct = Math.min(100, (v / (goal.target * 2)) * 100);
+        var cls = v < goal.target * 0.7 ? "under" : (v > goal.target * 2 ? "over" : "");
+        h += '<div class="volrow"><div class="vl"><span>' + m + '</span><span>' + trim(v) + '</span></div>' +
+             '<div class="bar"><span class="' + cls + '" style="width:' + pct + '%"></span></div></div>';
+      });
+    }
+    var un = Object.keys(unknown);
+    if(un.length){
+      h += '<p style="color:var(--faint); font-size:13.5px; margin-top:16px; margin-bottom:0">Not counted because they are not in the library: ' +
+           esc(un.join(", ")) + '. Spelling has to match the library exactly for a set to count toward volume.</p>';
+    }
+    h += '</div>';
+    document.getElementById("volbox").innerHTML = h;
+  }
+
+  /* ================= data buttons ================= */
+  document.getElementById("refresh").onclick = function(){
+    document.getElementById("dump").value = JSON.stringify(DATA);
+  };
+  document.getElementById("download").onclick = function(){
+    try{
+      var blob = new Blob([JSON.stringify(DATA, null, 2)], { type:"application/json" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "strength-log-" + today() + ".json";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    }catch(err){
+      alert("This browser blocked the download. Copy the text out of the box instead.");
+    }
+  };
+  document.getElementById("load").onclick = function(){
+    var txt = document.getElementById("dump").value.trim();
+    if(!txt){ alert("Paste a backup into the box first."); return; }
+    try{
+      var o = JSON.parse(txt);
+      if(!o || !Array.isArray(o.sets)) throw new Error("shape");
+      DATA = o; save(); render();
+      alert("Loaded " + o.sets.length + " sets.");
+    }catch(err){
+      alert("That does not look like a backup from this page.");
+    }
+  };
+  document.getElementById("clear").onclick = function(){
+    if(!window.confirm("Delete every logged set. This cannot be undone.")) return;
+    DATA = { sets: [] }; save(); render();
+  };
+
+  /* ================= go ================= */
+  noteStore();
+  drawBuildChips();
+  build();
+  render();
+})();
+</script>
+</body>
+</html>
