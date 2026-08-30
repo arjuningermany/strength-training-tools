@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session builder: train in the time you have | Strength tools</title>
+<meta name="description" content="Give it the minutes you have, the body part you want and the kit you own, and get a minute-by-minute session from warm-up to cool-down, with a follow-along timer.">
+<meta name="author" content="Arjun">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;1,400&family=Karla:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  .tline{margin:0 0 8px}
+  .phase{
+    font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--faint); margin:22px 0 10px; display:flex; align-items:baseline; gap:10px;
+  }
+  .phase .ph{color:var(--steel)}
+  .phase .pt{margin-left:auto; color:var(--faint)}
+  .blk2{
+    display:grid; grid-template-columns:62px 1fr; gap:14px;
+    border-top:1px solid var(--line); padding:14px 0;
+  }
+  .blk2 .clock{
+    font-family:var(--mono); font-size:12.5px; color:var(--steel);
+    padding-top:2px; letter-spacing:.02em;
+  }
+  .blk2 .clock span{display:block; color:var(--faint); font-size:11px; margin-top:3px}
+  .blk2 h4{font-family:var(--serif); font-size:18.5px; font-weight:600; margin:0 0 5px; letter-spacing:-.01em}
+  .blk2 .dose{
+    font-family:var(--mono); font-size:11.5px; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--ember); margin:0 0 7px;
+  }
+  .blk2 .cue{color:var(--dim); font-size:14.5px; margin:0}
+  .blk2 .warnline{color:#f0b8b1; font-size:13.5px; margin:8px 0 0; padding-left:11px; border-left:2px solid var(--warn)}
+  .blk2 .rests{font-family:var(--mono); font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--faint); margin:7px 0 0}
+  .blk2.isrest h4{font-family:var(--sans); font-size:15px; font-weight:400; color:var(--faint)}
+
+  .totals{
+    display:flex; flex-wrap:wrap; gap:10px 26px; align-items:baseline;
+    border:1px solid var(--line2); border-radius:5px; background:var(--panel);
+    padding:16px 18px; margin:0 0 20px;
+  }
+  .totals div{display:flex; flex-direction:column; gap:3px}
+  .totals .tl{font-family:var(--mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--faint)}
+  .totals .tv{font-size:16px; color:var(--ink); font-weight:600}
+  .totals .tv em{font-style:normal; color:var(--steel)}
+
+  .runbar{display:flex; gap:10px; flex-wrap:wrap; margin:0 0 22px}
+
+  /* ---- run overlay ---- */
+  .run{
+    position:fixed; inset:0; z-index:60; background:var(--bg);
+    display:none; flex-direction:column;
+    padding:22px 18px calc(22px + env(safe-area-inset-bottom));
+    padding-left:max(18px,env(safe-area-inset-left));
+    padding-right:max(18px,env(safe-area-inset-right));
+  }
+  .run.on{display:flex}
+  .run .rtop{display:flex; align-items:center; justify-content:space-between; gap:12px}
+  .run .rphase{font-family:var(--mono); font-size:11.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint)}
+  .run .rleft{font-family:var(--mono); font-size:11.5px; letter-spacing:.1em; color:var(--faint)}
+  .run .rmid{flex:1; display:flex; flex-direction:column; justify-content:center; text-align:center; gap:14px; min-height:0}
+  .run .rname{font-family:var(--serif); font-size:clamp(27px,7vw,44px); font-weight:600; margin:0; letter-spacing:-.015em; line-height:1.14}
+  .run .rdose{font-family:var(--mono); font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--ember); margin:0}
+  .run .rclock{
+    font-family:var(--mono); font-size:clamp(64px,21vw,120px); font-weight:500;
+    line-height:1; margin:6px 0; letter-spacing:-.02em; font-variant-numeric:tabular-nums;
+  }
+  .run .rcue{color:var(--dim); font-size:15.5px; margin:0 auto; max-width:44ch; line-height:1.55}
+  .run .rnext{font-family:var(--mono); font-size:12px; letter-spacing:.06em; color:var(--faint); margin:0}
+  .run .rnext b{color:var(--dim); font-weight:400}
+  .run.work .rclock{color:var(--ink)}
+  .run.rest .rclock{color:var(--steel)}
+  .run.rest .rname{color:var(--dim)}
+  .run .rprog{height:4px; background:var(--sunk); border-radius:999px; overflow:hidden; margin:0 0 16px}
+  .run .rprog span{display:block; height:100%; background:var(--steel); transition:width .25s linear}
+  .run .rbtns{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px}
+  .run .rbtns button{min-height:52px}
+  .run .rdone{text-align:center; padding:20px 0}
+
+  @media (max-width:640px){
+    .blk2{grid-template-columns:54px 1fr; gap:11px}
+    .totals{padding:14px 15px; gap:10px 20px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<a class="back" href="index.html">&larr; All tools</a>
+
+<p class="eyebrow">Density &nbsp;&middot;&nbsp; work divided by the clock you actually have</p>
+<h1>Session builder<br><em>train in the time you have</em></h1>
+<p class="byline">Made by Arjun &middot; Berlin &middot; &copy; 2026</p>
+<p class="lede">Tell it the minutes, the body part and the kit. It lays out every warm-up movement, working set, rest and stretch on a clock that ends exactly when you said it would, and will run the timer for you.</p>
+
+<details class="notice">
+  <summary>
+    <span class="sumlab">Read this before you use any of it</span>
+    <span class="always">This is a personal reference, not coaching. Nothing here is medical advice. You train entirely at your own risk.</span>
+  </summary>
+  <ul>
+    <li><strong>Not instruction.</strong> A generated plan cannot see you. If a movement here is new to you, learn it before you put it in a timed session where you will rush it.</li>
+    <li><strong>Not medical advice.</strong> Nothing on this page is medical, physiotherapeutic, or professional advice of any kind. If you have an injury, a condition, high blood pressure, or you are returning from surgery or a long layoff, speak to a doctor first.</li>
+    <li><strong>A clock is a bad coach.</strong> The timer does not know that your shoulder hurts today. It is a pacing aid, not an instruction. Stopping early is always allowed.</li>
+    <li><strong>The timings are estimates.</strong> They assume you move between exercises promptly and that the equipment is free. Real sessions run over. Treat the plan as a shape, not a contract.</li>
+    <li><strong>Pain ends the set.</strong> Sharp joint pain, numbness, or form breaking down all mean stop, whatever the countdown says.</li>
+    <li><strong>You accept the risk.</strong> No warranty is given as to accuracy, completeness or suitability. No liability is accepted for any injury, loss or damage arising from use of this page.</li>
+  </ul>
+</details>
+
+<div class="foldset">
+  <details class="fold">
+    <summary>
+      <span class="sumlab">What a short session can and cannot do</span>
+      <span class="always">Fifteen minutes is a real session. It is just not the same session as forty-five.</span>
+    </summary>
+    <div class="foldbody">
+      <div class="panel">
+        <p>Keeping muscle takes remarkably little: roughly a third of the volume that built it, provided the effort stays high. Building is a different bill, and the biggest single predictor of it is weekly hard sets, which is a quantity a fifteen minute session simply cannot hold much of. So a short session is best understood as a deposit rather than a programme. Three of them a week beats one long one you keep failing to schedule.</p>
+        <p>The honest cost of compressing a session is rest. Rests under a minute measurably reduce strength gained compared with two to three minutes, and gain nothing back for size. That is why this tool pairs and circuits exercises when time is tight: alternating two movements that do not compete lets each one rest while the other works, which buys back most of what a short rest costs. When you have thirty minutes or more it stops compressing and gives you straight sets with real rest, because at that point it does not have to cheat.</p>
+        <p><span class="k">What that means for the intensity setting.</span> Harder does not mean better here, it means denser. It shortens rest and pushes each set closer to failure, which fits conditioning and muscle better than it fits maximal strength. If your goal is a bigger squat, pick a longer session at moderate rather than a short one set to hard.</p>
+      </div>
+    </div>
+  </details>
+
+  <details class="fold">
+    <summary>
+      <span class="sumlab">How the clock is calculated</span>
+      <span class="always">Where every second goes, and which numbers are assumptions rather than findings.</span>
+    </summary>
+    <div class="foldbody">
+      <div class="panel">
+        <p>Warm-up takes about a sixth of the session, floored at two minutes and capped at six, because past six minutes you are training your warm-up. Cool-down takes about a fifteenth, floored at one minute. Everything left is working time.</p>
+        <p>Working time is then divided into segments: a set is counted as its working seconds plus its rest, and changing between exercises is counted at fifteen seconds, which is optimistic in a busy gym and generous at home. Reps are estimated at three and a half seconds each, which is a controlled tempo rather than a fast one, so the rep counts shown are what fits, not a target to race.</p>
+        <p><span class="k">The part that is an assumption.</span> The set and rest lengths come from the research. The fifteen second changeover, the tempo, and the split between warm-up and work are my choices, tuned so the plan lands on a whole number of minutes. Nothing breaks if you ignore them.</p>
+      </div>
+    </div>
+  </details>
+</div>
+
+<p class="sech">Build the session</p>
+<div class="controls">
+  <div class="crow scrollrow" id="minchips"><span class="rowlab">Minutes</span></div>
+  <div class="crow scrollrow" id="focchips"><span class="rowlab">Focus</span></div>
+  <div class="crow scrollrow" id="intchips"><span class="rowlab">Intensity</span></div>
+  <div class="crow scrollrow" id="kitchips"><span class="rowlab">Kit</span></div>
+  <div class="crow scrollrow" id="lvchips"><span class="rowlab">Level</span></div>
+  <div class="crow">
+    <button class="btn ghost" type="button" id="reshuffle">Different exercises, same clock</button>
+  </div>
+</div>
+
+<div id="out"></div>
+
+<footer class="credit">
+  <div class="rule"></div>
+  <p><strong>Made by Arjun.</strong> &copy; 2026 Arjun &middot; All rights reserved.</p>
+  <p class="fine">This compilation, structure, and interactive design are the original work of Arjun. The exercises and warm-up movements are common knowledge in strength training; the session fitting, the time arithmetic, the format selection and these tools are mine.</p>
+  <p class="fine">Set and rest lengths reflect the 2026 ACSM position stand on resistance training prescription and the published meta-analyses on proximity to failure and inter-set rest. The changeover allowance, the rep tempo and the split between warm-up, work and cool-down are my own assumptions, chosen so that a session lands on a whole number of minutes. Timings assume equipment is free and that you move promptly between exercises, which real sessions rarely allow.</p>
+  <p class="fine"><strong>Disclaimer.</strong> This page is a personal training aid provided as-is, for information only. It is not coaching, instruction, medical, physiotherapeutic, or professional advice of any kind, and it is not a substitute for a qualified coach or a doctor. Generated sessions are assembled by arithmetic from group-average research and take no account of your health, history, technique or how you feel today. A countdown timer cannot see you and does not know when to stop. All movement, duration and intensity suggestions are general information, not prescriptions for any individual. No warranty is given as to accuracy, completeness, or suitability for any person. You train entirely at your own risk, and no liability is accepted for any injury, loss, or damage however arising from use of this page. Consult a physician before beginning or changing any exercise programme.</p>
+</footer>
+
+</div>
+
+<div class="run" id="run" aria-live="polite">
+  <div class="rtop">
+    <span class="rphase" id="rphase"></span>
+    <span class="rleft" id="rleft"></span>
+  </div>
+  <div class="rmid">
+    <p class="rdose" id="rdose"></p>
+    <h2 class="rname" id="rname"></h2>
+    <p class="rclock" id="rclock">0:00</p>
+    <p class="rcue" id="rcue"></p>
+    <p class="rnext" id="rnext"></p>
+  </div>
+  <div class="rprog"><span id="rprog"></span></div>
+  <div class="rbtns">
+    <button class="btn ghost" type="button" id="rpause">Pause</button>
+    <button class="btn ghost" type="button" id="rskip">Skip</button>
+    <button class="btn danger" type="button" id="rstop">End</button>
+  </div>
+</div>
+
+<script src="library.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  var MINS = [10, 15, 20, 30, 45, 60];
+  var INTS = [
+    {id:"easy", name:"Easy",     work:30, micro:30, pairRest:90, straightRest:150, roundRest:60,
+     rir:"three or four reps left", tempoNote:"controlled"},
+    {id:"mod",  name:"Moderate", work:40, micro:20, pairRest:75, straightRest:135, roundRest:45,
+     rir:"two or three reps left", tempoNote:"controlled"},
+    {id:"hard", name:"Hard",     work:45, micro:15, pairRest:60, straightRest:120, roundRest:30,
+     rir:"one or two reps left", tempoNote:"controlled, never rushed"}
+  ];
+  var KITS = [
+    {id:"gym",  name:"Full gym",       need:2, bar:true},
+    {id:"db",   name:"Dumbbells",      need:2, bar:false},
+    {id:"band", name:"Bands",          need:1, bar:false},
+    {id:"none", name:"Nothing at all", need:0, bar:false}
+  ];
+  var CHANGE = 15;
+  var TEMPO = 3.5;
+  var TIMED = /plank|hold|hang|carry|wall sit|bridge|dead bug|bird dog|l-sit|hollow/i;
+  var PERSIDE = /lunge|split squat|step-up|single|one arm|one-arm|side plank|suitcase|pistol|cossack/i;
+
+  var B = {min:15, foc:"full", int:"mod", kit:"gym", lv:2, seed:1};
+
+  /* ---------- helpers ---------- */
+  function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+  function intById(id){ for(var i=0;i<INTS.length;i++){ if(INTS[i].id===id) return INTS[i]; } return INTS[1]; }
+  function kitById(id){ for(var i=0;i<KITS.length;i++){ if(KITS[i].id===id) return KITS[i]; } return KITS[0]; }
+
+  function pool(){
+    var k = kitById(B.kit), out;
+    if(k.id === "gym"){
+      out = GYM.filter(function(e){ return e.lv <= B.lv; });
+    } else {
+      out = HOME.filter(function(e){ return e.tier <= k.need && e.lv <= B.lv; });
+    }
+    return out;
+  }
+
+  function warmPool(){
+    var k = kitById(B.kit);
+    var haveBand = k.id === "gym" || k.need >= 1;
+    var haveBar  = k.id === "gym";
+    return WARMUP.filter(function(w){
+      if(w.need === 1 && !haveBand) return false;
+      if(w.need === 9 && !haveBar) return false;
+      return true;
+    });
+  }
+
+  /* Choose n items for a focus, keeping families varied. */
+  function pickWork(n, foc, rnd){
+    var p = pool().slice();
+    var scored = p.map(function(e){
+      return {e:e, s:focusScore(e, foc) + rnd() * 0.9};
+    }).sort(function(a, b){ return b.s - a.s; });
+
+    var chosen = [], famCount = {}, cap = 1, minScore = 2;
+
+    function tryFill(slotFams, maxFam){
+      for(var i=0;i<scored.length && chosen.length<n;i++){
+        var e = scored[i].e;
+        if(chosen.indexOf(e) > -1) continue;
+        if(slotFams && slotFams.indexOf(e.f) === -1) continue;
+        if(foc.id !== "full" && focusScore(e, foc) < minScore) continue;
+        if(foc.id === "full" && e.f === "iso" && maxFam < 3) continue;
+        if((famCount[e.f] || 0) >= maxFam) continue;
+        chosen.push(e); famCount[e.f] = (famCount[e.f] || 0) + 1;
+        return true;
+      }
+      return false;
+    }
+
+    if(foc.tmpl){
+      var t = 0, spins = 0;
+      while(chosen.length < n && spins < n * 3){
+        spins++;
+        tryFill(SLOTFAM[foc.tmpl[t % foc.tmpl.length]], Math.floor(t / foc.tmpl.length) + 1);
+        t++;
+      }
+    }
+    while(chosen.length < n && cap <= 4){
+      if(!tryFill(null, cap)) cap++;
+    }
+    /* Only now, with the movements that actually train this area used up, will it
+       accept one that merely assists. Without this, Back returns a goblet squat. */
+    if(chosen.length < 4){
+      minScore = 1; cap = 1;
+      while(chosen.length < Math.max(4, n) && cap <= 4){
+        if(!tryFill(null, cap)) cap++;
+      }
+    }
+    return chosen;
+  }
+
+  function pickWarm(secs, foc, rnd, avoid){
+    var wp = warmPool(), out = [], used = {}, spent = 0;
+    var reg = foc.reg;
+    (avoid || []).forEach(function(nm){ used[nm] = 1; });
+
+    function take(pred){
+      if(out.length >= 8) return false;
+      var cands = wp.filter(function(w){ return !used[w.n] && pred(w); })
+                    .sort(function(){ return rnd() - 0.5; });
+      if(!cands.length) return false;
+      var w = cands[0];
+      if(spent + w.secs > secs) return false;
+      used[w.n] = 1; out.push(w); spent += w.secs;
+      return true;
+    }
+
+    function nCore(){ return out.filter(function(w){ return w.reg === "core"; }).length; }
+    function fits(w){
+      if(w.reg === "core" && reg !== "core" && nCore() >= 2) return false;
+      return reg === "all" ? w.reg !== "all" : (w.reg === reg || w.reg === "core");
+    }
+
+    take(function(w){ return w.kind === "pulse"; });
+    var guard = 0;
+    while(spent < secs - 25 && guard < 40){
+      guard++;
+      var nMob = out.filter(function(w){ return w.kind === "mob"; }).length;
+      var nAct = out.filter(function(w){ return w.kind === "act"; }).length;
+      var want = (nMob <= nAct) ? "mob" : "act";
+      var got = take(function(w){ return w.kind === want && fits(w); });
+      if(!got) got = take(function(w){ return w.kind !== "pulse" && fits(w); });
+      if(!got) got = take(function(w){ return w.kind !== "pulse"; });
+      if(!got) break;
+    }
+    var order = {pulse:0, mob:1, act:2};
+    out.sort(function(a, b){ return order[a.kind] - order[b.kind]; });
+    return out;
+  }
+
+  function pickCool(secs, foc, rnd){
+    var out = [], used = {}, spent = 0, reg = foc.reg;
+    function take(pred){
+      var c = FINISH.filter(function(f){ return !used[f.n] && pred(f); })
+                    .sort(function(){ return rnd() - 0.5; });
+      if(!c.length) return false;
+      var f = c[0];
+      /* Cool-down items are rest segments, so the landing logic can trim them.
+         Letting this overshoot slightly gives two short stretches instead of
+         one stretch stretched to eighty seconds. */
+      if(spent + f.secs > Math.min(secs * 1.3, secs + 40)) return false;
+      used[f.n] = 1; out.push(f); spent += f.secs;
+      return true;
+    }
+    if(secs >= 100) take(function(f){ return f.n.indexOf("Walk") === 0; });
+    take(function(f){ return f.reg === reg && reg !== "all"; });
+    var guard = 0;
+    while(spent < secs - 20 && guard < 20){
+      guard++;
+      if(!take(function(f){ return f.reg === reg; }) &&
+         !take(function(f){ return f.reg === "all" || f.reg === "core"; })) break;
+    }
+    if(!out.length) out.push(FINISH[1]);
+    return out;
+  }
+
+  function dose(ex, secs, I){
+    var side = (PERSIDE.test(ex.n) || ex.f === "single");
+    if(TIMED.test(ex.n)) return secs + " seconds" + (side ? " each side" : "");
+    var reps = Math.round(secs / TEMPO);
+    if(side) reps = Math.max(4, Math.round(reps / 2));
+    return "about " + reps + " reps" + (side ? " per side" : "") + ", " + I.rir;
+  }
+
+  /* ---------- the build ---------- */
+  function build(){
+    var total = B.min * 60;
+    var I = intById(B.int), foc = focusById(B.foc), rnd = rng(B.seed * 7919 + B.min * 31 + B.lv);
+
+    var warmBudget = clamp(Math.round(total * 0.16), 120, 360);
+    var coolBudget = clamp(Math.round(total * 0.07), 60, 180);
+    var mainBudget = total - warmBudget - coolBudget;
+
+    var format = mainBudget <= 780 ? "circuit"
+               : mainBudget <= 1560 ? "pairs"
+               : "straight";
+
+    var p = pool();
+    var blocks = [], notes = [];
+
+    /* --- main --- */
+    var want = format === "circuit" ? 6 : format === "pairs" ? 8 : 7;
+    var ex = pickWork(Math.min(want, p.length), foc, rnd);
+    if(!ex.length){
+      return {error:"No exercises match that combination of kit and experience level."};
+    }
+    var thin = ex.length < 4;
+
+    var mainBlocks = [], mainSpent = 0;
+
+    function exBlock(e, secs, restSecs, restLabel, tag){
+      var segs = [{label:e.n, secs:secs, type:"work", cue:e.cues[0]}];
+      if(restSecs > 0) segs.push({label:restLabel, secs:restSecs, type:"rest", cue:""});
+      return {
+        phase:"main", title:e.n, cue:e.cues[0], flag:e.flag || "",
+        dose:dose(e, secs, I), tag:tag || "",
+        kit:e.kit, segs:segs, ref:e
+      };
+    }
+
+    /* Candidate plans are simulated and costed, then the largest one that fits
+       the budget wins. Guessing a shape and patching it afterwards is how you
+       end up with a negative cool-down. */
+    function buildCircuit(stations, rounds){
+      var list = [], spent = 0, use = ex.slice(0, stations);
+      for(var r=0; r<rounds; r++){
+        for(var i=0; i<use.length; i++){
+          var last = (i === use.length - 1);
+          var restS = last ? (r === rounds - 1 ? 0 : I.roundRest) : I.micro;
+          var lbl = last ? "Rest, then round " + (r + 2) : "Change over";
+          list.push(exBlock(use[i], I.work, restS, lbl, "Round " + (r + 1) + " of " + rounds));
+          spent += I.work + restS;
+        }
+      }
+      return {list:list, spent:spent, used:use.length};
+    }
+
+    function buildPairs(nPairs, rounds){
+      var use = ex.slice(0, nPairs * 2), list = [], spent = 0, groups = [];
+      for(var q=0; q<use.length; q+=2) groups.push(use.slice(q, q + 2));
+      groups.forEach(function(pr, pi){
+        var letter = String.fromCharCode(65 + pi);
+        for(var r=0; r<rounds; r++){
+          pr.forEach(function(e, ei){
+            var isLast = (ei === pr.length - 1);
+            var lastRound = (r === rounds - 1);
+            var restS, lbl;
+            if(!isLast){ restS = CHANGE; lbl = "Straight into " + letter + "2"; }
+            else if(!lastRound){
+              restS = pr.length === 2 ? I.pairRest : I.straightRest;
+              lbl = "Rest, then " + letter + "1 again";
+            } else {
+              restS = (pi === groups.length - 1) ? 0 : CHANGE;
+              lbl = "Change over";
+            }
+            list.push(exBlock(e, I.work, restS, lbl,
+              letter + (ei + 1) + "  set " + (r + 1) + " of " + rounds));
+            spent += I.work + restS;
+          });
+        }
+      });
+      return {list:list, spent:spent, used:use.length};
+    }
+
+    function buildStraight(nEx, sets){
+      var use = ex.slice(0, nEx), list = [], spent = 0;
+      use.forEach(function(e, ei){
+        for(var r=0; r<sets; r++){
+          var lastAll = (ei === use.length - 1) && (r === sets - 1);
+          var restS = lastAll ? 0 : (r === sets - 1 ? CHANGE : I.straightRest);
+          var lbl = r === sets - 1 ? "Change over" : "Rest";
+          list.push(exBlock(e, I.work, restS, lbl, "Set " + (r + 1) + " of " + sets));
+          spent += I.work + restS;
+        }
+      });
+      return {list:list, spent:spent, used:use.length};
+    }
+
+    var plans = [], smallest = null;
+    function consider(plan){
+      if(!plan.list.length) return;
+      plans.push(plan);
+      if(!smallest || plan.spent < smallest.spent) smallest = plan;
+    }
+    /* Among the plans that fit, prefer variety over squeezing the last twenty
+       seconds out of the budget: more movements first, then more time used. */
+    function choose(){
+      if(!plans.length) return smallest;
+      var target = Math.min(4, ex.length);
+      var varied = plans.filter(function(pl){ return pl.used >= target; });
+      var pool2 = varied.length ? varied : plans;
+
+      var under = pool2.filter(function(pl){ return pl.spent <= mainBudget; })
+                       .sort(function(x, y){ return y.spent - x.spent; });
+
+      /* A plan that leaves a sixth of the working time unused is worse than one
+         that runs slightly over, because the overshoot comes back out of rest
+         when the session is trimmed to land on the minute. */
+      if(under.length && under[0].spent >= mainBudget * 0.85) return under[0];
+
+      var near = pool2.filter(function(pl){ return pl.spent <= mainBudget * 1.18; })
+                      .sort(function(x, y){
+                        return Math.abs(x.spent - mainBudget) - Math.abs(y.spent - mainBudget);
+                      });
+      return near[0] || under[0] || smallest;
+    }
+
+    if(format === "circuit"){
+      for(var st=Math.min(6, ex.length); st>=2; st--){
+        for(var rd=2; rd<=8; rd++) consider(buildCircuit(st, rd));
+      }
+    } else if(format === "pairs"){
+      for(var np=Math.min(4, Math.ceil(ex.length / 2)); np>=1; np--){
+        for(var pr2=2; pr2<=6; pr2++) consider(buildPairs(np, pr2));
+      }
+    } else {
+      for(var ne=Math.min(7, ex.length); ne>=3; ne--){
+        for(var sc=2; sc<=6; sc++) consider(buildStraight(ne, sc));
+      }
+    }
+
+    var plan = choose();
+    mainBlocks = plan.list;
+    mainSpent = plan.spent;
+    ex = ex.slice(0, plan.used);
+
+    if(format === "circuit"){
+      notes.push("Circuit format. You move straight from one exercise to the next, which is what makes the volume fit. Set every weight up before you start.");
+      if(B.kit === "gym") notes.push("A circuit ties up whatever you are using. Pick a quiet corner with dumbbells rather than occupying a rack and three machines.");
+    } else if(format === "pairs"){
+      notes.push("Paired format. A1 and A2 alternate: while one muscle works the other is resting, which is how you get near-full recovery out of a rest this short.");
+    } else {
+      notes.push("Straight sets with full rest, which is the version that actually builds strength. You have the time for it, so the plan is not compressing anything.");
+    }
+
+    /* --- spend whatever the main work did not use --- */
+    function segsOf(list){
+      var o = [];
+      list.forEach(function(bk){ bk.segs.forEach(function(sg){ o.push(sg); }); });
+      return o;
+    }
+    function sum(list){
+      var t = 0;
+      list.forEach(function(bk){ bk.segs.forEach(function(sg){ t += sg.secs; }); });
+      return t;
+    }
+
+    var slack = mainBudget - mainSpent;
+
+    /* First call on any surplus goes to rest, because rest is the thing a
+       compressed session is genuinely short of. Capped so it cannot run away. */
+    if(slack > 0){
+      var restSegs = segsOf(mainBlocks).filter(function(sg){ return sg.type === "rest" && sg.secs >= 15; });
+      if(restSegs.length){
+        /* Relative headroom, not an absolute ceiling: a 135 second rest already
+           exceeds any fixed cap, so a fixed cap silently gives it no room. */
+        var caps = restSegs.map(function(sg){
+          return sg.secs > 40 ? Math.min(180, sg.secs + 45) : Math.min(60, sg.secs + 20);
+        });
+        var room = 0;
+        for(var ci=0; ci<caps.length; ci++) room += Math.max(0, caps[ci] - restSegs[ci].secs);
+        var give = Math.min(slack, room), added = 0;
+        var perSeg = give / restSegs.length;
+        restSegs.forEach(function(sg, i){
+          var add = Math.min(Math.round(perSeg), Math.max(0, caps[i] - sg.secs));
+          sg.secs += add; added += add;
+        });
+        slack -= added;
+      }
+    }
+
+    /* --- warm-up and cool-down, sized to whatever surplus is left --- */
+    var warmTarget = Math.min(warmBudget + (slack > 0 ? Math.round(slack * 0.55) : 0),
+                              360, Math.round(total * 0.3));
+    var coolTarget = Math.min(coolBudget + (slack > 0 ? Math.round(slack * 0.45) : 0),
+                              240, Math.round(total * 0.13));
+
+    var warm = pickWarm(warmTarget, foc, rnd, ex.map(function(e){ return e.n; }));
+    warm.forEach(function(w){
+      blocks.push({
+        phase:"warm", title:w.n, cue:w.cue, dose:w.secs + " seconds",
+        segs:[{label:w.n, secs:w.secs, type:"work", cue:w.cue}]
+      });
+    });
+
+    var cool = pickCool(coolTarget, foc, rnd);
+    var coolBlocks = cool.map(function(f){
+      return {phase:"cool", title:f.n, cue:f.cue, dose:f.secs + " seconds",
+              segs:[{label:f.n, secs:f.secs, type:"rest", cue:f.cue}]};
+    });
+
+    /* --- make it land exactly on the minute --- */
+    var all = blocks.concat(mainBlocks, coolBlocks);
+    var diff = total - sum(all);
+
+    if(diff < 0){
+      /* Take it out of the rests between sets first. A cool-down shaved to
+         twenty seconds is not a cool-down. */
+      function shave(segs, floor){
+        var pool3 = segs.filter(function(sg){ return sg.secs > floor; }), guard3 = 0;
+        while(diff < 0 && pool3.length && guard3 < 600){
+          guard3++;
+          for(var ri=0; ri<pool3.length && diff<0; ri++){
+            if(pool3[ri].secs > floor){ pool3[ri].secs -= 5; diff += 5; }
+          }
+          pool3 = pool3.filter(function(sg){ return sg.secs > floor; });
+        }
+      }
+      var mainRests = segsOf(mainBlocks).filter(function(sg){ return sg.type === "rest"; });
+      shave(mainRests, 20);
+      shave(mainRests, 12);
+      while(diff < 0 && coolBlocks.length > 1){
+        diff += coolBlocks.pop().segs[0].secs;
+      }
+      if(diff < 0 && coolBlocks.length){
+        shave([coolBlocks[coolBlocks.length - 1].segs[0]], 45);
+      }
+      all = blocks.concat(mainBlocks, coolBlocks);
+      diff = total - sum(all);
+    }
+    if(diff !== 0 && coolBlocks.length){
+      var share = Math.floor(diff / coolBlocks.length);
+      coolBlocks.forEach(function(bk){ bk.segs[0].secs += share; diff -= share; });
+      coolBlocks[coolBlocks.length - 1].segs[0].secs += diff;
+      diff = 0;
+    }
+    coolBlocks.forEach(function(bk){ bk.dose = bk.segs[0].secs + " seconds"; });
+    all = blocks.concat(mainBlocks, coolBlocks);
+
+    /* --- session-level precautions --- */
+    if(thin) notes.push("Your kit and experience level leave only " + ex.length +
+      " good options for this focus, so you will see the same movements come round more often than usual.");
+    if(B.min <= 15) notes.push("A session this short maintains and accumulates rather than builds. Three of these a week is worth far more than one long session you keep postponing.");
+    if(format !== "straight") notes.push("Rests this short cost strength compared with two to three minutes. Use a load you could get three or four more reps with than your usual working weight.");
+    if(B.int === "hard") notes.push("Hard here means dense, not reckless. " + I.rir.charAt(0).toUpperCase() + I.rir.slice(1) + " still means stopping. Form breaking is the end of a set.");
+    if(B.kit === "none" && (B.foc === "back" || B.foc === "upper"))
+      notes.push("Pulling is the one thing you cannot really replicate without equipment. A doorway or table row helps, but a bar or a band would change this session more than anything else you could buy.");
+
+    var flags = [];
+    mainBlocks.forEach(function(b){
+      if(b.flag && flags.indexOf(b.flag) === -1) flags.push(b.title + ". " + b.flag);
+    });
+
+    return {
+      blocks:all, total:total, format:format, notes:notes, flags:flags,
+      warmSecs:sum(blocks), mainSecs:sum(mainBlocks), coolSecs:sum(coolBlocks),
+      exercises:ex, foc:foc, I:I
+    };
+  }
+
+  /* ---------- render ---------- */
+  var current = null;
+
+  function fmtName(f){
+    return f === "circuit" ? "Circuit" : f === "pairs" ? "Paired sets" : "Straight sets";
+  }
+
+  function render(){
+    var s = build();
+    current = s;
+    var host = document.getElementById("out");
+    if(s.error){ host.innerHTML = '<div class="panel"><p>' + s.error + '</p></div>'; return; }
+
+    var h = '';
+    h += '<div class="totals">' +
+      '<div><span class="tl">Total</span><span class="tv"><em>' + B.min + '</em> minutes</span></div>' +
+      '<div><span class="tl">Shape</span><span class="tv">' + fmtName(s.format) + '</span></div>' +
+      '<div><span class="tl">Warm-up</span><span class="tv">' + mmss(s.warmSecs) + '</span></div>' +
+      '<div><span class="tl">Work</span><span class="tv">' + mmss(s.mainSecs) + '</span></div>' +
+      '<div><span class="tl">Cool-down</span><span class="tv">' + mmss(s.coolSecs) + '</span></div>' +
+      '<div><span class="tl">Movements</span><span class="tv">' + s.exercises.length + '</span></div>' +
+      '</div>';
+
+    h += '<div class="runbar">' +
+         '<button class="btn" type="button" id="start">Start the timer</button>' +
+         '<button class="btn ghost" type="button" id="copy">Copy as text</button>' +
+         '</div>';
+
+    h += '<div class="panel"><p><span class="k">' + s.foc.name + ', ' + s.I.name.toLowerCase() +
+         '.</span> ' + s.foc.note + '</p></div>';
+
+    var t = 0, lastPhase = "";
+    var phaseName = {warm:"Warm-up", main:"The work", cool:"Cool-down"};
+    var phaseSecs = {warm:s.warmSecs, main:s.mainSecs, cool:s.coolSecs};
+
+    h += '<div class="tline">';
+    s.blocks.forEach(function(b){
+      if(b.phase !== lastPhase){
+        h += '<p class="phase"><span class="ph">' + phaseName[b.phase] + '</span>' +
+             '<span class="pt">' + mmss(phaseSecs[b.phase]) + '</span></p>';
+        lastPhase = b.phase;
+      }
+      var blockSecs = 0;
+      b.segs.forEach(function(sg){ blockSecs += sg.secs; });
+      var restSeg = b.segs.filter(function(sg){ return sg.type === "rest"; })[0];
+
+      h += '<div class="blk2">' +
+             '<div class="clock">' + mmss(t) + '<span>' + (b.segs[0].secs) + 's</span></div>' +
+             '<div>' +
+               (b.tag ? '<p class="dose" style="color:var(--steel)">' + b.tag + '</p>' : '') +
+               '<h4>' + b.title + '</h4>' +
+               '<p class="dose">' + b.dose + (b.kit ? ' &nbsp;&middot;&nbsp; ' + b.kit : '') + '</p>' +
+               '<p class="cue">' + b.cue + '</p>' +
+               (b.flag ? '<p class="warnline">' + b.flag + '</p>' : '') +
+               (restSeg ? '<p class="rests">' + restSeg.label + ' &middot; ' + restSeg.secs + 's</p>' : '') +
+             '</div>' +
+           '</div>';
+      t += blockSecs;
+    });
+    h += '</div>';
+
+    h += '<div class="blk2" style="border-top:1px solid var(--line2)"><div class="clock">' + mmss(t) +
+         '</div><div><h4>Done</h4><p class="cue">That is the session, on the clock you asked for.</p></div></div>';
+
+    if(s.flags.length){
+      h += '<div class="foldset" style="margin-top:26px"><details class="fold"><summary>' +
+           '<span class="sumlab">Precautions for these movements</span>' +
+           '<span class="always">' + s.flags.length + ' of today\'s exercises carry a specific caution.</span>' +
+           '</summary><div class="foldbody"><div class="panel">' +
+           s.flags.map(function(f){ return '<p>' + f + '</p>'; }).join('') +
+           '</div></div></details></div>';
+    }
+    if(s.notes.length){
+      h += '<div class="foldset"><details class="fold"><summary>' +
+           '<span class="sumlab">Why this session looks like this</span>' +
+           '<span class="always">What the format buys you, and what it costs.</span>' +
+           '</summary><div class="foldbody"><div class="panel">' +
+           s.notes.map(function(n){ return '<p>' + n + '</p>'; }).join('') +
+           '</div></div></details></div>';
+    }
+
+    host.innerHTML = h;
+    document.getElementById("start").addEventListener("click", startRun);
+    document.getElementById("copy").addEventListener("click", copyPlan);
+  }
+
+  function copyPlan(){
+    var s = current; if(!s) return;
+    var lines = [B.min + " minute session: " + s.foc.name + ", " + s.I.name.toLowerCase() +
+                 ", " + kitById(B.kit).name.toLowerCase() + ". " + fmtName(s.format) + "."];
+    var t = 0, lastPhase = "";
+    s.blocks.forEach(function(b){
+      if(b.phase !== lastPhase){
+        lines.push(""); lines.push({warm:"WARM-UP", main:"THE WORK", cool:"COOL-DOWN"}[b.phase]);
+        lastPhase = b.phase;
+      }
+      var bs = 0; b.segs.forEach(function(sg){ bs += sg.secs; });
+      lines.push(mmss(t) + "  " + b.title + " - " + b.dose + (b.tag ? " (" + b.tag + ")" : ""));
+      t += bs;
+    });
+    lines.push(""); lines.push(mmss(t) + "  Done.");
+    var txt = lines.join("\n");
+    var btn = document.getElementById("copy");
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); btn.textContent = "Copied"; }
+      catch(e){ btn.textContent = "Copy failed"; }
+      document.body.removeChild(ta);
+      setTimeout(function(){ btn.textContent = "Copy as text"; }, 1800);
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){
+        btn.textContent = "Copied";
+        setTimeout(function(){ btn.textContent = "Copy as text"; }, 1800);
+      }, fallback);
+    } else fallback();
+  }
+
+  /* ---------- the timer ---------- */
+  var R = {segs:[], i:0, endAt:0, left:0, paused:true, tick:null, wake:null, ac:null};
+
+  function beep(freq, dur){
+    try{
+      if(!R.ac) R.ac = new (window.AudioContext || window.webkitAudioContext)();
+      var o = R.ac.createOscillator(), g = R.ac.createGain();
+      o.type = "sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, R.ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.22, R.ac.currentTime + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, R.ac.currentTime + dur);
+      o.connect(g); g.connect(R.ac.destination);
+      o.start(); o.stop(R.ac.currentTime + dur + 0.02);
+    }catch(e){}
+  }
+
+  function startRun(){
+    var s = current; if(!s) return;
+    R.segs = [];
+    s.blocks.forEach(function(b){
+      b.segs.forEach(function(sg){
+        R.segs.push({label:sg.label, secs:sg.secs, type:sg.type, cue:sg.cue || b.cue || "",
+                     phase:b.phase, dose:sg.type === "work" ? b.dose : "", tag:b.tag || ""});
+      });
+    });
+    R.i = 0; R.paused = false;
+    document.getElementById("run").classList.add("on");
+    document.body.style.overflow = "hidden";
+    if(navigator.wakeLock && navigator.wakeLock.request){
+      navigator.wakeLock.request("screen").then(function(w){ R.wake = w; }, function(){});
+    }
+    beep(760, 0.12);
+    loadSeg();
+    if(R.tick) clearInterval(R.tick);
+    R.tick = setInterval(paint, 200);
+  }
+
+  function loadSeg(){
+    var sg = R.segs[R.i];
+    if(!sg){ finishRun(); return; }
+    R.left = sg.secs;
+    R.endAt = Date.now() + sg.secs * 1000;
+    R.beeped = {};
+    var run = document.getElementById("run");
+    run.classList.remove("work", "rest");
+    run.classList.add(sg.type === "work" ? "work" : "rest");
+    document.getElementById("rphase").textContent =
+      {warm:"Warm-up", main:"The work", cool:"Cool-down"}[sg.phase] + (sg.tag ? "  ·  " + sg.tag : "");
+    document.getElementById("rname").textContent = sg.label;
+    document.getElementById("rdose").textContent = sg.dose || "";
+    document.getElementById("rcue").textContent = sg.cue || "";
+    var nx = R.segs[R.i + 1];
+    document.getElementById("rnext").innerHTML = nx ? "Next: <b>" + nx.label + "</b>" : "Last one.";
+    paint();
+  }
+
+  function paint(){
+    var sg = R.segs[R.i];
+    if(!sg) return;
+    if(!R.paused) R.left = Math.max(0, (R.endAt - Date.now()) / 1000);
+    var secs = Math.ceil(R.left);
+    document.getElementById("rclock").textContent = mmss(secs);
+    var pct = sg.secs ? (1 - R.left / sg.secs) * 100 : 100;
+    document.getElementById("rprog").style.width = pct.toFixed(1) + "%";
+
+    var remain = 0;
+    for(var i=R.i+1; i<R.segs.length; i++) remain += R.segs[i].secs;
+    remain += R.left;
+    document.getElementById("rleft").textContent = mmss(Math.ceil(remain)) + " left";
+
+    if(!R.paused && secs <= 3 && secs >= 1 && !R.beeped[secs]){ R.beeped[secs] = 1; beep(560, 0.08); }
+    if(!R.paused && R.left <= 0){
+      beep(880, 0.16);
+      R.i++;
+      loadSeg();
+    }
+  }
+
+  function finishRun(){
+    if(R.tick){ clearInterval(R.tick); R.tick = null; }
+    beep(660, 0.14);
+    setTimeout(function(){ beep(880, 0.22); }, 170);
+    document.getElementById("rphase").textContent = "Finished";
+    document.getElementById("rname").textContent = "Done";
+    document.getElementById("rdose").textContent = "";
+    document.getElementById("rclock").textContent = mmss(B.min * 60);
+    document.getElementById("rcue").textContent = "That is the whole session. Log it in the planner if you want the volume counted.";
+    document.getElementById("rnext").textContent = "";
+    document.getElementById("rprog").style.width = "100%";
+    document.getElementById("rleft").textContent = "";
+    document.getElementById("rpause").textContent = "Pause";
+  }
+
+  function stopRun(){
+    if(R.tick){ clearInterval(R.tick); R.tick = null; }
+    if(R.wake && R.wake.release){ try{ R.wake.release(); }catch(e){} R.wake = null; }
+    document.getElementById("run").classList.remove("on");
+    document.body.style.overflow = "";
+  }
+
+  document.getElementById("rpause").addEventListener("click", function(){
+    R.paused = !R.paused;
+    this.textContent = R.paused ? "Resume" : "Pause";
+    if(!R.paused) R.endAt = Date.now() + R.left * 1000;
+  });
+  document.getElementById("rskip").addEventListener("click", function(){
+    R.i++; R.paused = false;
+    document.getElementById("rpause").textContent = "Pause";
+    loadSeg();
+  });
+  document.getElementById("rstop").addEventListener("click", stopRun);
+  document.addEventListener("keydown", function(e){
+    if(!document.getElementById("run").classList.contains("on")) return;
+    if(e.key === "Escape") stopRun();
+    if(e.key === " "){ e.preventDefault(); document.getElementById("rpause").click(); }
+  });
+
+  /* ---------- chips ---------- */
+  function chips(host, items, get, set){
+    var el = document.getElementById(host);
+    items.forEach(function(it){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.textContent = it.name;
+      if(it.col){
+        var d = document.createElement("span");
+        d.className = "dot"; d.style.background = it.col;
+        b.insertBefore(d, b.firstChild);
+      }
+      b.addEventListener("click", function(){
+        set(it.val);
+        [].forEach.call(el.querySelectorAll(".chip"), function(x){ x.classList.remove("on"); });
+        b.classList.add("on");
+        render();
+      });
+      if(get() === it.val) b.classList.add("on");
+      el.appendChild(b);
+    });
+  }
+
+  chips("minchips", MINS.map(function(m){ return {name:m + " min", val:m}; }),
+        function(){ return B.min; }, function(v){ B.min = v; });
+  chips("focchips", FOCUS.map(function(f){ return {name:f.name, val:f.id}; }),
+        function(){ return B.foc; }, function(v){ B.foc = v; });
+  chips("intchips", INTS.map(function(i){ return {name:i.name, val:i.id}; }),
+        function(){ return B.int; }, function(v){ B.int = v; });
+  chips("kitchips", KITS.map(function(k){ return {name:k.name, val:k.id}; }),
+        function(){ return B.kit; }, function(v){ B.kit = v; });
+  chips("lvchips", LEVELS.map(function(l){ return {name:l.name + " and below", val:l.lv, col:l.col}; }),
+        function(){ return B.lv; }, function(v){ B.lv = v; });
+
+  document.getElementById("reshuffle").addEventListener("click", function(){
+    B.seed = (B.seed + 1) % 9973;
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

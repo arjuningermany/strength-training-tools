@@ -1131,3 +1131,169 @@ function byId(list, id){ return list.filter(function(x){ return x.f === id; }); 
 function levelName(lv){ const l = LEVELS.filter(function(x){return x.lv===lv;}); return l.length ? l[0].name : ""; }
 function levelCol(lv){ const l = LEVELS.filter(function(x){return x.lv===lv;}); return l.length ? l[0].col : "var(--dim)"; }
 function famName(id){ const f = FAMILIES.filter(function(x){return x.id===id;}); return f.length ? f[0].name : id; }
+
+/* =========================================================================
+   FOCUS GROUPS: body-part language mapped onto the muscle vocabulary above.
+   reg is used to choose warm-up and cool-down items.
+   ========================================================================= */
+const FOCUS = [
+  {id:"full",  name:"Full body", reg:"all",
+   mus:[], tmpl:["legs","push","pull","core"],
+   note:"One movement from each pattern, so nothing is left out."},
+  {id:"back",  name:"Back",      reg:"upper",
+   mus:["Lats","Upper back","Rear delts","Erectors","Biceps"],
+   note:"Vertical and horizontal pulling, plus the upper back work most people skip."},
+  {id:"chest", name:"Chest",     reg:"upper",
+   mus:["Chest","Front delts","Triceps"],
+   note:"Pressing at two angles so the whole chest gets loaded, not just the middle."},
+  {id:"shoul", name:"Shoulders", reg:"upper",
+   mus:["Front delts","Side delts","Rear delts","Upper back"],
+   note:"All three heads. Side and rear delts respond to volume more than to load."},
+  {id:"arms",  name:"Arms",      reg:"upper",
+   mus:["Biceps","Triceps","Forearms"],
+   note:"Small muscles, short recovery. This is the one focus where high reps and short rest cost you nothing."},
+  {id:"legs",  name:"Legs",      reg:"lower",
+   mus:["Quads","Glutes","Hamstrings","Adductors","Calves"],
+   note:"Knee-dominant and hip-dominant both, because one without the other builds a gap."},
+  {id:"core",  name:"Core",      reg:"core",
+   mus:["Abs","Obliques","Erectors"],
+   note:"Anti-extension, anti-rotation and bracing rather than endless crunches."},
+  {id:"upper", name:"Upper body",reg:"upper",
+   mus:["Chest","Lats","Upper back","Front delts","Side delts","Rear delts","Biceps","Triceps"],
+   tmpl:["push","pull","push","pull"],
+   note:"Push and pull alternating, which is also what lets you rest one while working the other."},
+  {id:"lower", name:"Lower body",reg:"lower",
+   mus:["Quads","Glutes","Hamstrings","Adductors","Calves","Erectors"],
+   note:"Squat pattern, hinge pattern, and one single-leg movement for the side-to-side difference."}
+];
+
+/* Which families count as which slot, for the full body and upper body templates. */
+const SLOTFAM = {
+  legs:["squat","hinge","single"],
+  push:["hpush","vpush"],
+  pull:["hpull","vpull"],
+  core:["core"]
+};
+
+/* =========================================================================
+   WARM-UP LIBRARY
+   reg: which body regions the item prepares. all = always eligible.
+   kind: pulse raises temperature, mob opens a range, act wakes a muscle up.
+   need: 0 nothing, 1 a band, 2 dumbbells, 9 a pull-up bar, 8 a wall or floor space
+   ========================================================================= */
+const WARMUP = [
+  {n:"March or jog on the spot", kind:"pulse", reg:"all", need:0, secs:60,
+   cue:"Arms driving, breathing through the nose. Warm, not out of breath."},
+  {n:"Skipping or shadow skipping", kind:"pulse", reg:"all", need:0, secs:60,
+   cue:"Small quiet bounces off the front of the foot, knees soft."},
+  {n:"Jumping jacks", kind:"pulse", reg:"all", need:0, secs:45,
+   cue:"Land softly. If knees or ankles object, step it out one side at a time instead."},
+  {n:"Arm and leg swings", kind:"pulse", reg:"all", need:0, secs:45,
+   cue:"Swing through the range you have, letting it grow rep by rep. Never force the end."},
+
+  {n:"Bodyweight squat, slow", kind:"mob", reg:"lower", need:0, secs:40,
+   cue:"Sit as deep as you can control, pause a beat, stand. Each rep a little lower."},
+  {n:"Hip hinge with hands on the wall", kind:"mob", reg:"lower", need:8, secs:35,
+   cue:"Push the hips back to touch the wall, knees soft, back flat. Feel the hamstrings load."},
+  {n:"Leg swings, front and back", kind:"mob", reg:"lower", need:8, secs:35,
+   cue:"Hold something. Relaxed leg, small at first, letting the range open."},
+  {n:"Leg swings, side to side", kind:"mob", reg:"lower", need:8, secs:30,
+   cue:"Hips square, the leg crossing in front. This is the one that opens the groin."},
+  {n:"Ankle rock at the wall", kind:"mob", reg:"lower", need:8, secs:30,
+   cue:"Knee travels forward over the toes, heel glued down. Ankle range decides squat depth."},
+  {n:"Walking lunge with a reach", kind:"mob", reg:"lower", need:0, secs:40,
+   cue:"Step out, back knee toward the floor, then reach the arms overhead and rotate."},
+  {n:"Glute bridge", kind:"act", reg:"lower", need:0, secs:35,
+   cue:"Ribs down, squeeze at the top for a full second. This is the wake-up call, not a set."},
+  {n:"Cossack squat", kind:"mob", reg:"lower", need:0, secs:40,
+   cue:"Shift side to side, one knee bending, the other leg straight and toes up."},
+
+  {n:"Arm circles, small to large", kind:"mob", reg:"upper", need:0, secs:35,
+   cue:"Both directions. Start tiny and let the circle grow as the shoulder loosens."},
+  {n:"Band pull-apart", kind:"act", reg:"upper", need:1, secs:40,
+   cue:"Straight arms, pull the band to the chest, shoulder blades together, slow return."},
+  {n:"Wall slide", kind:"mob", reg:"upper", need:8, secs:40,
+   cue:"Back of the hands and forearms on the wall, slide up without the lower back arching."},
+  {n:"Scapular push-up", kind:"act", reg:"upper", need:0, secs:35,
+   cue:"Arms locked straight throughout. Only the shoulder blades move, together then apart."},
+  {n:"Open book rotation", kind:"mob", reg:"upper", need:0, secs:40,
+   cue:"On your side, knees stacked, top arm opening across to the floor. Follow the hand with the eyes."},
+  {n:"Shoulder pass-through with a towel", kind:"mob", reg:"upper", need:0, secs:35,
+   cue:"Wide grip on a towel or a stick, take it overhead and behind. Widen the grip if it pinches."},
+  {n:"Scapular hang or scap pull", kind:"act", reg:"upper", need:9, secs:30,
+   cue:"Hang, then pull the shoulders down away from the ears without bending the elbows."},
+  {n:"Incline push-up, slow", kind:"act", reg:"upper", need:0, secs:35,
+   cue:"Hands on a bench or a wall. Slow down, touch, press. Blood into the chest and triceps."},
+  {n:"Band external rotation", kind:"act", reg:"upper", need:1, secs:35,
+   cue:"Elbow pinned to the side, forearm rotating out. Light. The rotator cuff is not a mirror muscle."},
+  {n:"Prone Y and T", kind:"act", reg:"upper", need:0, secs:40,
+   cue:"Face down, thumbs up, lift the arms into a Y then a T. Tiny movements, big effort."},
+
+  {n:"Dead bug", kind:"act", reg:"core", need:0, secs:40,
+   cue:"Lower back pressed flat the whole time. If it lifts, shorten the reach."},
+  {n:"Bird dog", kind:"act", reg:"core", need:0, secs:40,
+   cue:"Opposite arm and leg, hips level, no twisting. Slow is the point."},
+  {n:"Plank", kind:"act", reg:"core", need:0, secs:30,
+   cue:"Ribs down, glutes on, straight line. Thirty honest seconds beats two loose minutes."},
+  {n:"Side plank", kind:"act", reg:"core", need:0, secs:30,
+   cue:"Hips stacked and lifted, both sides. Drop to the knee if the top hip sags."},
+  {n:"Cat and cow", kind:"mob", reg:"core", need:0, secs:35,
+   cue:"Move one vertebra at a time, breathing with it. Spine remembering it can bend."}
+];
+
+/* =========================================================================
+   COOL-DOWN LIBRARY
+   ========================================================================= */
+const FINISH = [
+  {n:"Walk it down and breathe", reg:"all", secs:60,
+   cue:"Keep moving gently until the breathing settles. Do not sit down straight after the last hard set."},
+  {n:"Box breathing", reg:"all", secs:60,
+   cue:"In for four, hold four, out for four, hold four. This is the switch from training back to your day."},
+  {n:"Quad and hip flexor stretch", reg:"lower", secs:50,
+   cue:"Back knee down, squeeze the glute of that side, tuck the pelvis. Both sides."},
+  {n:"Hamstring stretch", reg:"lower", secs:45,
+   cue:"Heel on a low step, hinge at the hip with a flat back. Both sides. No bouncing."},
+  {n:"Figure four glute stretch", reg:"lower", secs:45,
+   cue:"Ankle across the opposite knee, draw the legs in. Both sides."},
+  {n:"Calf stretch at the wall", reg:"lower", secs:40,
+   cue:"Back leg straight and heel down, then a version with the knee bent for the lower calf."},
+  {n:"Doorway chest stretch", reg:"upper", secs:45,
+   cue:"Forearm on the frame, elbow at shoulder height, step through slowly. Both sides."},
+  {n:"Overhead triceps and lat stretch", reg:"upper", secs:45,
+   cue:"Hand behind the neck, gently pull the elbow. Feel it down the side of the ribs too."},
+  {n:"Cross-body shoulder stretch", reg:"upper", secs:40,
+   cue:"Arm across the chest, pulled in at the upper arm rather than the elbow joint."},
+  {n:"Child's pose", reg:"core", secs:50,
+   cue:"Hips back to the heels, arms long, breathing into the back of the ribs."},
+  {n:"Supine spinal twist", reg:"core", secs:45,
+   cue:"Knees falling to one side, shoulders staying down. Both sides."},
+  {n:"Hang from the bar", reg:"upper", secs:35,
+   cue:"Relaxed hang if the shoulders are happy with it. Decompresses everything you just loaded."}
+];
+
+/* Small deterministic pseudo-random source, so a plan can be reproduced or reshuffled. */
+function rng(seed){
+  let a = seed >>> 0;
+  return function(){
+    a += 0x6D2B79F5; let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* How well an exercise serves a focus. Primary muscles count double. */
+function focusScore(ex, foc){
+  if(foc.id === "full") return 1;
+  let s = 0;
+  (ex.pri || []).forEach(function(m){ if(foc.mus.indexOf(m) > -1) s += 2; });
+  (ex.sec || []).forEach(function(m){ if(foc.mus.indexOf(m) > -1) s += 1; });
+  return s;
+}
+
+function focusById(id){ const f = FOCUS.filter(function(x){return x.id===id;}); return f.length ? f[0] : FOCUS[0]; }
+function mmss(sec){
+  if(!isFinite(sec) || sec < 0) sec = 0;
+  const m = Math.floor(sec / 60), s = Math.round(sec % 60);
+  return m + ":" + (s < 10 ? "0" : "") + s;
+}

@@ -38,7 +38,14 @@
 
 <div class="hrule"></div>
 
-<p class="sech">What actually moves the needle</p>
+<div class="foldset">
+
+<details class="fold">
+  <summary>
+    <span class="sumlab">What actually moves the needle</span>
+    <span class="always">Volume, effort, range and rest, and where the evidence is thinner than it sounds.</span>
+  </summary>
+  <div class="foldbody">
 <div class="panel">
   <p>Nine tenths of training argument is about variables that barely register. The 2026 position stand from the American College of Sports Medicine pooled 137 systematic reviews and over thirty thousand people, and the honest summary is that four things matter and most of the rest is preference.</p>
   <div class="blk">
@@ -85,23 +92,32 @@
     <p>Most of the volume and failure-proximity research is on trained men in their twenties and thirties, over eight to twelve week studies. The dose-response models have modest overall fit, which means the shape of the curve is clearer than any specific number on it. Ten sets is a useful benchmark, not a threshold, and individual response varies enough that your own logbook outranks any average in here. Read the numbers as the middle of a wide distribution.</p>
   </div>
 </div>
+  </div>
+</details>
 
-<p class="sech">Prescription by goal</p>
+<details class="fold">
+  <summary>
+    <span class="sumlab">Sets and reps for your goal</span>
+    <span class="always">Load, sets, reps, rest and weekly target for whichever goal you pick.</span>
+  </summary>
+  <div class="foldbody">
 <div class="controls">
-  <div class="crow" id="goalchips"></div>
+  <div class="crow scrollrow" id="goalchips"></div>
 </div>
 <div id="goalout"></div>
+  </div>
+</details>
 
-<div class="hrule"></div>
+</div>
 
 <p class="sech">The lifts</p>
 <div class="controls">
   <div class="crow">
     <input type="search" id="q" class="searchbox" placeholder="Search a lift name or a muscle..." autocomplete="off">
   </div>
-  <div class="crow" id="famchips"><span class="rowlab">Family</span></div>
-  <div class="crow" id="lvchips"><span class="rowlab">Level</span></div>
-  <div class="crow" id="kitchips"><span class="rowlab">Kit</span></div>
+  <div class="crow scrollrow" id="famchips"><span class="rowlab">Family</span></div>
+  <div class="crow scrollrow" id="lvchips"><span class="rowlab">Level</span></div>
+  <div class="crow scrollrow" id="kitchips"><span class="rowlab">Kit</span></div>
 </div>
 <p class="count" id="count"></p>
 <div id="list"></div>

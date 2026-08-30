@@ -87,6 +87,34 @@ h1 em{font-style:italic; font-weight:400; color:var(--steel)}
 .notice li{color:var(--dim); font-size:15px; margin:0 0 9px}
 .notice li strong{color:var(--ink); font-weight:600}
 
+/* ---------- fold (collapsible reading) ---------- */
+.fold{
+  border:1px solid var(--line); background:var(--panel);
+  border-radius:5px; padding:0 20px; margin:0 0 12px;
+}
+.fold summary{
+  cursor:pointer; list-style:none; display:block;
+  min-height:56px; padding:14px 0;
+}
+.fold summary::-webkit-details-marker{display:none}
+.fold .sumlab{
+  font-family:var(--mono); font-size:12px; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--steel);
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+}
+.fold .sumlab::after{content:"+"; color:var(--faint); font-size:16px; line-height:1; flex:0 0 auto}
+.fold[open] .sumlab::after{content:"\2212"}
+.fold .always{color:var(--faint); font-size:14px; margin:7px 0 0; display:block}
+.fold[open] .always{color:var(--dim)}
+.fold .foldbody{padding:4px 0 20px}
+.fold .foldbody > .panel:last-child,
+.fold .foldbody > .grid2:last-child{margin-bottom:0}
+.fold .foldbody > .panel{border:0; background:transparent; padding:0 0 18px; margin:0 0 18px; border-bottom:1px solid var(--line)}
+.fold .foldbody > .panel:last-child{border-bottom:0; padding-bottom:0}
+.fold .foldbody > .grid2{margin:0 0 18px}
+.fold .foldbody > .grid2 .panel{background:var(--sunk)}
+.foldset{margin:0 0 26px}
+
 /* ---------- cards ---------- */
 .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:16px}
 a.card{
@@ -253,9 +281,21 @@ footer.credit .fine strong{color:var(--faint)}
   .panel{padding:18px 16px}
   .card{padding:18px 16px}
   .notice{padding:18px 16px}
+  .fold{padding:0 16px}
   .soon{padding:18px 16px}
   .deflist div{grid-template-columns:1fr; gap:3px}
-  .crow .rowlab{min-width:100%; margin-bottom:2px}
+  .crow.scrollrow{
+    flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;
+    -webkit-overflow-scrolling:touch; margin-inline:-16px; padding-inline:16px;
+    scroll-padding-left:16px;
+  }
+  .crow.scrollrow::-webkit-scrollbar{display:none}
+  .crow.scrollrow .rowlab{
+    min-width:auto; position:sticky; left:-16px; z-index:1;
+    background:var(--bg); padding-right:8px; box-shadow:8px 0 8px -6px var(--bg);
+  }
+  .crow.scrollrow .chip{flex:0 0 auto}
+  .chip{min-height:44px; padding:0 16px}
   .card .cname{font-size:22px}
   .lede{font-size:16px}
 }
