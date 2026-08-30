@@ -108,6 +108,7 @@
   <div class="crow scrollrow" id="tierchips"><span class="rowlab">You have</span></div>
   <div class="crow scrollrow" id="famchips"><span class="rowlab">Family</span></div>
   <div class="crow scrollrow" id="lvchips"><span class="rowlab">Level</span></div>
+  <p class="pickhint">Beginner means still adding weight or reps most weeks. Intermediate means progress arrives month to month. Advanced means it has to be planned for in blocks.</p>
 </div>
 <p class="count" id="count"></p>
 <p style="color:var(--faint); font-size:13.5px; margin:-6px 0 18px">Each level includes everything below it, so picking dumbbells still shows you the bodyweight options.</p>
@@ -230,6 +231,9 @@
     h += '<div class="blk"><p class="lab">Where it goes wrong first</p><p>' + e.fault + '</p></div>';
 
     if(e.flag) h += '<div class="flagbox"><p><strong>Caution.</strong> ' + e.flag + '</p></div>';
+
+    h += '<p class="seeit"><a href="' + videoUrl(e.n) + '" target="_blank" rel="noopener noreferrer">' +
+         'Watch how it is done &nearr;</a></p>';
 
     h += '<div class="swaps">';
     h += '<div class="swap dn"><p class="lab">Make it easier</p><p>' + e.easier + '</p></div>';

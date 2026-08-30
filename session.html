@@ -34,9 +34,24 @@
   }
   .blk2 .cue{color:var(--dim); font-size:14.5px; margin:0}
   .blk2 .warnline{color:#f0b8b1; font-size:13.5px; margin:8px 0 0; padding-left:11px; border-left:2px solid var(--warn)}
+  .blk2 .prev{
+    font-family:var(--mono); font-size:11.5px; letter-spacing:.05em;
+    color:var(--good); margin:0 0 6px;
+  }
+  .blk2 .seeit{margin:8px 0 0}
+  .blk2 .seeit a{
+    font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--steel); text-decoration:none; border-bottom:1px solid var(--line2);
+    display:inline-flex; align-items:center; padding:6px 0; min-height:44px;
+  }
+  .blk2 .seeit a:hover{border-bottom-color:var(--steel)}
   .blk2 .rests{font-family:var(--mono); font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--faint); margin:7px 0 0}
   .blk2.isrest h4{font-family:var(--sans); font-size:15px; font-weight:400; color:var(--faint)}
 
+  .pickhint{
+    color:var(--faint); font-size:13.5px; margin:2px 0 16px; max-width:62ch;
+  }
+  .pickhint b{color:var(--dim); font-weight:400}
   .totals{
     display:flex; flex-wrap:wrap; gap:10px 26px; align-items:baseline;
     border:1px solid var(--line2); border-radius:5px; background:var(--panel);
@@ -128,6 +143,21 @@
 
   <details class="fold">
     <summary>
+      <span class="sumlab">How much weight should I use</span>
+      <span class="always">The question this kind of plan usually leaves out. Read it once, before your first session.</span>
+    </summary>
+    <div class="foldbody">
+      <div class="panel">
+        <p>A plan can tell you the reps and how close to stop from failure. It cannot tell you the number to put on the bar, because that number is yours and nobody knows it yet, including you. So the first time you do any movement here, treat the session as a measurement rather than a workout.</p>
+        <p><span class="k">Start lighter than feels dignified.</span> Empty bar, the lightest dumbbell, or the easiest version of the bodyweight movement. Do the reps the plan asks for. If you finished with more than four reps still in you, add a little for the next set and note where it landed. Repeat until the last two or three reps are genuinely hard while your technique still looks the same as the first rep. That weight is your working weight, and finding it is a perfectly good first session.</p>
+        <p><span class="k">Then write it down.</span> Log the set in the planner and this page will show it back to you next time, under the exercise name, so you are never guessing from scratch twice. Once you have a number, progress is simply this: when you hit the top of the rep range with two or three still in reserve, put a small amount more on next time.</p>
+        <p><span class="k">Never test a one-rep maximum to find a starting point.</span> A max attempt is a skill and a risk of its own, it is not needed for anything on these pages, and every load recommendation here is expressed in reps precisely so you never have to take one.</p>
+      </div>
+    </div>
+  </details>
+
+  <details class="fold">
+    <summary>
       <span class="sumlab">How the clock is calculated</span>
       <span class="always">Where every second goes, and which numbers are assumptions rather than findings.</span>
     </summary>
@@ -145,9 +175,12 @@
 <div class="controls">
   <div class="crow scrollrow" id="minchips"><span class="rowlab">Minutes</span></div>
   <div class="crow scrollrow" id="focchips"><span class="rowlab">Focus</span></div>
+  <p class="pickhint">Full body is the right default unless you are training often enough to give each part its own day.</p>
   <div class="crow scrollrow" id="intchips"><span class="rowlab">Intensity</span></div>
+  <p class="pickhint">Intensity changes how long you rest and how close each set finishes to the point where you could not do another rep. It does not change the weight.</p>
   <div class="crow scrollrow" id="kitchips"><span class="rowlab">Kit</span></div>
   <div class="crow scrollrow" id="lvchips"><span class="rowlab">Level</span></div>
+  <p class="pickhint" id="lvhint"></p>
   <div class="crow">
     <button class="btn ghost" type="button" id="reshuffle">Different exercises, same clock</button>
   </div>
@@ -193,11 +226,11 @@
   var MINS = [10, 15, 20, 30, 45, 60];
   var INTS = [
     {id:"easy", name:"Easy",     work:30, micro:30, pairRest:90, straightRest:150, roundRest:60,
-     rir:"three or four reps left", tempoNote:"controlled"},
+     rir:"stop with three or four reps still in you", tempoNote:"controlled"},
     {id:"mod",  name:"Moderate", work:40, micro:20, pairRest:75, straightRest:135, roundRest:45,
-     rir:"two or three reps left", tempoNote:"controlled"},
+     rir:"stop with two or three reps still in you", tempoNote:"controlled"},
     {id:"hard", name:"Hard",     work:45, micro:15, pairRest:60, straightRest:120, roundRest:30,
-     rir:"one or two reps left", tempoNote:"controlled, never rushed"}
+     rir:"stop with one or two reps still in you", tempoNote:"controlled, never rushed"}
   ];
   var KITS = [
     {id:"gym",  name:"Full gym",       need:2, bar:true},
@@ -239,10 +272,16 @@
   }
 
   /* Choose n items for a focus, keeping families varied. */
-  function pickWork(n, foc, rnd){
+  function pickWork(n, foc, rnd, circuitKit){
     var p = pool().slice();
+    /* A circuit means holding every station at once. In a real gym you cannot
+       do that with a rack, a machine and a cable, so prefer what fits in one
+       corner when the format is a circuit. */
+    var corner = /dumbbell|kettlebell|bodyweight|band|bar or rings|^bar$/i;
     var scored = p.map(function(e){
-      return {e:e, s:focusScore(e, foc) + rnd() * 0.9};
+      var sc = focusScore(e, foc) + rnd() * 0.9;
+      if(circuitKit && !corner.test(e.kit)) sc -= 3;
+      return {e:e, s:sc};
     }).sort(function(a, b){ return b.s - a.s; });
 
     var chosen = [], famCount = {}, cap = 1, minScore = 2;
@@ -370,11 +409,12 @@
                : "straight";
 
     var p = pool();
-    var blocks = [], notes = [];
+    var blocks = [], notes = [], prevCache = {};
 
     /* --- main --- */
     var want = format === "circuit" ? 6 : format === "pairs" ? 8 : 7;
-    var ex = pickWork(Math.min(want, p.length), foc, rnd);
+    var ex = pickWork(Math.min(want, p.length), foc, rnd,
+                      format === "circuit" && B.kit === "gym");
     if(!ex.length){
       return {error:"No exercises match that combination of kit and experience level."};
     }
@@ -383,11 +423,16 @@
     var mainBlocks = [], mainSpent = 0;
 
     function exBlock(e, secs, restSecs, restLabel, tag){
+      var prev = prevCache[e.n];
+      if(prev === undefined){
+        try{ prev = lastLine(e.n); }catch(err){ prev = ""; }
+        prevCache[e.n] = prev;
+      }
       var segs = [{label:e.n, secs:secs, type:"work", cue:e.cues[0]}];
       if(restSecs > 0) segs.push({label:restLabel, secs:restSecs, type:"rest", cue:""});
       return {
         phase:"main", title:e.n, cue:e.cues[0], flag:e.flag || "",
-        dose:dose(e, secs, I), tag:tag || "",
+        dose:dose(e, secs, I), tag:tag || "", prev:prev,
         kit:e.kit, segs:segs, ref:e
       };
     }
@@ -632,6 +677,14 @@
   function render(){
     var s = build();
     current = s;
+
+    var hint = LEVELDEF[B.lv] + " Everything simpler than this is included.";
+    if(B.lv === 1 && B.foc !== "full"){
+      hint += " While you are new, full body two or three times a week builds more than " +
+              "splitting the body into parts, which is a problem for later.";
+    }
+    document.getElementById("lvhint").innerHTML = "<b>" + hint + "</b>";
+
     var host = document.getElementById("out");
     if(s.error){ host.innerHTML = '<div class="panel"><p>' + s.error + '</p></div>'; return; }
 
@@ -674,7 +727,10 @@
                (b.tag ? '<p class="dose" style="color:var(--steel)">' + b.tag + '</p>' : '') +
                '<h4>' + b.title + '</h4>' +
                '<p class="dose">' + b.dose + (b.kit ? ' &nbsp;&middot;&nbsp; ' + b.kit : '') + '</p>' +
+               (b.prev ? '<p class="prev">' + b.prev + '</p>' : '') +
                '<p class="cue">' + b.cue + '</p>' +
+               (b.phase === "main" ? '<p class="seeit"><a href="' + videoUrl(b.title) +
+                  '" target="_blank" rel="noopener noreferrer">Watch how it is done &nearr;</a></p>' : '') +
                (b.flag ? '<p class="warnline">' + b.flag + '</p>' : '') +
                (restSeg ? '<p class="rests">' + restSeg.label + ' &middot; ' + restSeg.secs + 's</p>' : '') +
              '</div>' +
@@ -764,7 +820,8 @@
     s.blocks.forEach(function(b){
       b.segs.forEach(function(sg){
         R.segs.push({label:sg.label, secs:sg.secs, type:sg.type, cue:sg.cue || b.cue || "",
-                     phase:b.phase, dose:sg.type === "work" ? b.dose : "", tag:b.tag || ""});
+                     phase:b.phase, dose:sg.type === "work" ? b.dose : "",
+                     prev:sg.type === "work" ? (b.prev || "") : "", tag:b.tag || ""});
       });
     });
     R.i = 0; R.paused = false;
@@ -791,7 +848,8 @@
     document.getElementById("rphase").textContent =
       {warm:"Warm-up", main:"The work", cool:"Cool-down"}[sg.phase] + (sg.tag ? "  ·  " + sg.tag : "");
     document.getElementById("rname").textContent = sg.label;
-    document.getElementById("rdose").textContent = sg.dose || "";
+    document.getElementById("rdose").textContent =
+      (sg.dose || "") + (sg.prev ? "  ·  " + sg.prev : "");
     document.getElementById("rcue").textContent = sg.cue || "";
     var nx = R.segs[R.i + 1];
     document.getElementById("rnext").innerHTML = nx ? "Next: <b>" + nx.label + "</b>" : "Last one.";
@@ -828,8 +886,20 @@
     document.getElementById("rname").textContent = "Done";
     document.getElementById("rdose").textContent = "";
     document.getElementById("rclock").textContent = mmss(B.min * 60);
-    document.getElementById("rcue").textContent = "That is the whole session. Log it in the planner if you want the volume counted.";
-    document.getElementById("rnext").textContent = "";
+    document.getElementById("rcue").textContent = "That is the whole session.";
+    document.getElementById("rnext").innerHTML =
+      '<button class="btn ghost" type="button" id="sendlog" style="min-height:44px">Send it to the logbook</button>';
+    var sb = document.getElementById("sendlog");
+    if(sb) sb.addEventListener("click", function(){
+      var names = [];
+      (current && current.exercises || []).forEach(function(e){
+        if(names.indexOf(e.n) === -1) names.push(e.n);
+      });
+      try{
+        window.localStorage.setItem(PENDKEY, JSON.stringify({d:new Date().toISOString().slice(0, 10), n:names}));
+        sb.textContent = "Sent. Open the planner to fill in the weights.";
+      }catch(e){ sb.textContent = "This browser will not let the page store it."; }
+    });
     document.getElementById("rprog").style.width = "100%";
     document.getElementById("rleft").textContent = "";
     document.getElementById("rpause").textContent = "Pause";
@@ -889,7 +959,7 @@
         function(){ return B.int; }, function(v){ B.int = v; });
   chips("kitchips", KITS.map(function(k){ return {name:k.name, val:k.id}; }),
         function(){ return B.kit; }, function(v){ B.kit = v; });
-  chips("lvchips", LEVELS.map(function(l){ return {name:l.name + " and below", val:l.lv, col:l.col}; }),
+  chips("lvchips", LEVELS.map(function(l){ return {name:l.name, val:l.lv, col:l.col}; }),
         function(){ return B.lv; }, function(v){ B.lv = v; });
 
   document.getElementById("reshuffle").addEventListener("click", function(){

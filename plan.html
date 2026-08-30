@@ -41,6 +41,17 @@
   .today li:first-child{border-top:0}
   .today li b{color:var(--ink); font-weight:600}
   .today button{background:none; border:0; color:var(--warn); font-family:var(--mono); font-size:11px; cursor:pointer; padding:4px 8px; min-height:32px}
+  .pickhint{color:var(--faint); font-size:13.5px; margin:2px 0 16px; max-width:62ch}
+  .fromsession{
+    border:1px solid var(--good); border-left:3px solid var(--good);
+    background:var(--panel); border-radius:4px; padding:16px 18px; margin:0 0 18px;
+  }
+  .fromsession p.lab{
+    font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--good); margin:0 0 8px;
+  }
+  .fromsession p.sub{color:var(--dim); font-size:14.5px; margin:0 0 12px}
+  .fromsession .picks{display:flex; flex-wrap:wrap; gap:8px}
   textarea{width:100%; min-height:110px; font-family:var(--mono); font-size:12.5px; background:var(--sunk); color:var(--dim); border:1px solid var(--line2); border-radius:4px; padding:11px}
   .btnrow{display:flex; gap:10px; flex-wrap:wrap; margin:14px 0 0}
   @media (max-width:640px){
@@ -83,6 +94,7 @@
   <div class="crow scrollrow" id="daychips"><span class="rowlab">Days</span></div>
   <div class="crow scrollrow" id="kitchips"><span class="rowlab">Kit</span></div>
   <div class="crow scrollrow" id="lvchips"><span class="rowlab">Level</span></div>
+  <p class="pickhint" id="lvhint"></p>
   <div class="crow"><button class="btn ghost" type="button" id="reshuffle">Different exercises, same shape</button></div>
 </div>
 
@@ -97,7 +109,7 @@
   <div class="foldbody">
 <div class="panel">
   <h3>Before the first set</h3>
-  <p>Five minutes of something that raises your temperature, then a few dynamic movements through the ranges you are about to load, then ramp-up sets on the first compound: roughly half the working weight, then seventy percent, then ninety, a few reps each. That is the whole warm-up.</p>
+  <p>Five minutes of something that raises your temperature, then a few movements taken gently through the ranges you are about to load, then ramp-up sets on the first big lift, meaning the same movement done light before it is done heavy: roughly half the working weight, then seventy percent, then ninety, a few reps each. That is the whole warm-up.</p>
   <p>Long static stretching before lifting is not useful and can blunt performance. Save it for afterwards if you like it. The evidence linking any warm-up to lower injury rates in a gym is thin, but the injury sites that do show up in the surveys are consistent: shoulder, lower back, knee, and wrist. Those are the joints worth spending your five minutes on.</p>
 </div>
   </div>
@@ -117,11 +129,13 @@
     <div><label for="lw">Weight kg</label><input type="number" id="lw" step="0.5" min="0" placeholder="100"></div>
     <div><label for="lr">Reps</label><input type="number" id="lr" step="1" min="1" placeholder="5"></div>
     <div><label for="lrir">Reps left</label><input type="number" id="lrir" step="1" min="0" placeholder="2"></div>
+    <div class="wide"><p style="color:var(--faint); font-size:13px; margin:0">Reps left means how many more you could honestly have done before your technique broke. Two is a good habit, zero means you could not have done another.</p></div>
     <div class="wide"><button class="btn" type="button" id="addset">Log the set</button></div>
   </div>
   <p style="color:var(--faint); font-size:13.5px; margin:14px 0 0">Bodyweight exercises: leave the weight at zero and log reps only. Reps left means how many more you honestly had in you when you stopped.</p>
 </div>
 
+<div id="fromsession"></div>
 <div id="todaybox"></div>
 <div id="progress"></div>
 <div id="volbox"></div>
@@ -223,6 +237,11 @@
     return b;
   }
 
+  function lvHint(){
+    var h = document.getElementById("lvhint");
+    if(h) h.textContent = LEVELDEF[B.lv] + " Everything simpler than this is included.";
+  }
+
   function drawBuildChips(){
     var g = document.getElementById("goalchips");
     g.innerHTML = '<span class="rowlab">Goal</span>';
@@ -245,7 +264,8 @@
     var l = document.getElementById("lvchips");
     l.innerHTML = '<span class="rowlab">Level</span>';
     LEVELS.forEach(function(x){
-      l.appendChild(chip(x.name + " and below", B.lv === x.lv, function(){ B.lv = x.lv; drawBuildChips(); build(); }, x.col));
+      l.appendChild(chip(x.name, B.lv === x.lv, function(){ B.lv = x.lv; drawBuildChips(); build(); }, x.col));
+      lvHint();
     });
   }
 
@@ -383,6 +403,44 @@
     return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
   }
   function pad(n){ return n < 10 ? "0" + n : "" + n; }
+
+  /* A session finished in the builder arrives here as a list of names, so the
+     only thing left to type is what you actually lifted. */
+  function drawFromSession(){
+    var host = document.getElementById("fromsession");
+    var pend = null;
+    try{
+      var raw = window.localStorage.getItem(PENDKEY);
+      if(raw) pend = JSON.parse(raw);
+    }catch(e){ pend = null; }
+    if(!pend || !pend.n || !pend.n.length){ host.innerHTML = ""; return; }
+
+    host.innerHTML =
+      '<div class="fromsession"><p class="lab">From the session you just finished</p>' +
+      '<p class="sub">Tap a movement to load it into the form above, then add the weight and reps you actually did.</p>' +
+      '<div class="picks">' +
+      pend.n.map(function(nm, i){
+        return '<button class="chip" type="button" data-i="' + i + '">' + nm + '</button>';
+      }).join('') +
+      '<button class="chip" type="button" data-clear="1">Clear this list</button>' +
+      '</div></div>';
+
+    [].forEach.call(host.querySelectorAll(".chip"), function(b){
+      b.addEventListener("click", function(){
+        if(b.getAttribute("data-clear")){
+          try{ window.localStorage.removeItem(PENDKEY); }catch(e){}
+          drawFromSession();
+          return;
+        }
+        var nm = pend.n[parseInt(b.getAttribute("data-i"), 10)];
+        var f = document.getElementById("lname");
+        f.value = nm;
+        document.getElementById("lw").focus();
+        if(f.scrollIntoView) f.scrollIntoView({behavior:"smooth", block:"center"});
+      });
+    });
+  }
+  drawFromSession();
 
   document.getElementById("addset").onclick = function(){
     var n = document.getElementById("lname").value.trim();

@@ -29,7 +29,7 @@ const GYM = [
 {n:"Back squat (high bar)", f:"squat", kit:"Barbell", lv:2,
  pri:["Quads","Glutes"], sec:["Erectors","Adductors","Abs"],
  cues:["Bar sits on the shelf of the upper traps, not on bone.","Big breath into the belly, brace, then break at hips and knees together.","Drive the whole foot down and think of standing the floor away."],
- fault:"Rising onto the toes as the hips shoot back at the bottom, which turns a squat into a bad good morning.",
+ fault:"Rising onto the toes as the hips shoot back at the bottom, so the movement stops being a squat and becomes a bent-over lift the lower back has to rescue.",
  flag:"Sharp knee or lower back pain, or a bar path you cannot hold on the last rep, both mean the set is over. Do not chase depth you have no ankle or hip room for.",
  down:"Goblet squat", up:"Front squat", home:"Heels-elevated goblet squat",
  note:"The most efficient single lift for lower body strength and the one that punishes a poor brace fastest."},
@@ -1296,4 +1296,53 @@ function mmss(sec){
   if(!isFinite(sec) || sec < 0) sec = 0;
   const m = Math.floor(sec / 60), s = Math.round(sec % 60);
   return m + ":" + (s < 10 ? "0" : "") + s;
+}
+
+/* =========================================================================
+   Plain-language definitions of the experience levels, so nobody has to guess
+   which one is theirs.
+   ========================================================================= */
+const LEVELDEF = {
+  1:"Still adding weight or reps to most lifts most weeks. Under roughly six months of consistent training.",
+  2:"Progress now arrives month to month rather than session to session. Roughly six months to two years in.",
+  3:"Progress comes in blocks and has to be planned for. Several years of consistent training."
+};
+
+/* Shared logbook access. The planner writes this; other pages read it so you
+   do not have to remember last week's numbers yourself. */
+const LOGKEY = "arjun-strength-log-v1";
+const PENDKEY = "arjun-strength-pending-v1";
+
+function readLog(){
+  try{
+    const raw = window.localStorage.getItem(LOGKEY);
+    if(!raw) return [];
+    const d = JSON.parse(raw);
+    return (d && d.sets) ? d.sets : [];
+  }catch(e){ return []; }
+}
+
+/* The most recent logged set for a named exercise, or null. */
+function lastFor(name){
+  const sets = readLog().filter(function(s){ return s.n === name; });
+  if(!sets.length) return null;
+  sets.sort(function(a, b){ return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; });
+  const day = sets[0].d;
+  const sameDay = sets.filter(function(s){ return s.d === day; });
+  let best = sameDay[0];
+  sameDay.forEach(function(s){ if(s.w > best.w) best = s; });
+  return {d:day, w:best.w, r:best.r, rir:best.rir};
+}
+
+function lastLine(name){
+  const l = lastFor(name);
+  if(!l) return "";
+  return l.w > 0 ? ("Last time: " + l.w + "kg x " + l.r) : ("Last time: " + l.r + " reps");
+}
+
+/* A marked link out to a video search. Text cues cannot teach a movement to
+   somebody who has never seen it. */
+function videoUrl(name){
+  return "https://www.youtube.com/results?search_query=" +
+         encodeURIComponent("how to " + name + " proper form");
 }

@@ -52,9 +52,9 @@
     <p class="lab st">The four that matter</p>
     <ol>
       <li><b>Progressive overload.</b> Something has to increase over time: load, reps, sets, range, or control. Nothing else on this page functions without it.</li>
-      <li><b>Weekly hard sets.</b> Counted per muscle, per week. This is the single strongest dial for size.</li>
+      <li><b>Weekly hard sets.</b> A hard set is one taken close enough to failure that the last reps are a struggle. Count them per muscle, per week. This is the single strongest dial for size.</li>
       <li><b>Load relative to your own capacity.</b> Not the absolute weight. Percentage of what you can currently do.</li>
-      <li><b>Sufficient effort on each set.</b> A set that finishes far from failure barely counts.</li>
+      <li><b>Sufficient effort on each set.</b> Failure means the point where you could not complete another rep with good technique. A set that finishes far from it barely counts.</li>
     </ol>
   </div>
   <div class="blk">
@@ -67,12 +67,12 @@
   <div class="panel">
     <h3>Volume</h3>
     <p>Size keeps improving as weekly sets rise, and the meta-regressions have not found the ceiling yet. Efficiency does drop: the first ten sets a week buy far more than the tenth to twentieth. Strength shows much sharper diminishing returns, which is why four to ten hard sets per lift is usually enough.</p>
-    <p><span class="k">Count it fractionally.</span> A set counts once for a muscle it directly trains and half for one that only assists. Chest press is one set for the chest and half for the triceps. This is how the volume figures in the tracker are calculated.</p>
+    <p><span class="k">Count it fractionally.</span> That means a set counts once for a muscle it directly trains and half for one that only assists. Chest press is one set for the chest and half for the triceps. This is how the volume figures in the tracker are calculated.</p>
   </div>
   <div class="panel">
     <h3>Effort</h3>
     <p>Stopping one to three reps short of failure produces the same growth as grinding to failure, with much less fatigue. For strength, failure buys nothing at all and costs you the next session. Growth does fall away once sets end more than about four or five reps short.</p>
-    <p><span class="k">So the target band is narrow.</span> Zero to three reps in reserve for size, one to three for strength, four or five for power work where speed is the point.</p>
+    <p><span class="k">So the target band is narrow.</span> Reps in reserve means the number you could still have done when you stopped: aim for zero to three for size, one to three for strength, and four or five for power work where speed is the point.</p>
   </div>
   <div class="panel">
     <h3>Range of motion</h3>
@@ -117,6 +117,7 @@
   </div>
   <div class="crow scrollrow" id="famchips"><span class="rowlab">Family</span></div>
   <div class="crow scrollrow" id="lvchips"><span class="rowlab">Level</span></div>
+  <p class="pickhint">Beginner means still adding weight or reps most weeks. Intermediate means progress arrives month to month. Advanced means it has to be planned for in blocks.</p>
   <div class="crow scrollrow" id="kitchips"><span class="rowlab">Kit</span></div>
 </div>
 <p class="count" id="count"></p>
@@ -253,6 +254,9 @@
     h += '<div class="blk"><p class="lab">Where it goes wrong first</p><p>' + e.fault + '</p></div>';
 
     if(e.flag) h += '<div class="flagbox"><p><strong>Caution.</strong> ' + e.flag + '</p></div>';
+
+    h += '<p class="seeit"><a href="' + videoUrl(e.n) + '" target="_blank" rel="noopener noreferrer">' +
+         'Watch how it is done &nearr;</a></p>';
 
     h += '<div class="swaps">';
     h += '<div class="swap dn"><p class="lab">If it is too hard</p><p>' + (e.down || "Reduce the load and slow the tempo") + '</p></div>';
