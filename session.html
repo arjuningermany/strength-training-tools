@@ -77,6 +77,25 @@
   .run .rphase{font-family:var(--mono); font-size:11.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint)}
   .run .rleft{font-family:var(--mono); font-size:11.5px; letter-spacing:.1em; color:var(--faint)}
   .run .rmid{flex:1; display:flex; flex-direction:column; justify-content:center; text-align:center; gap:14px; min-height:0}
+  .run .rfig{display:flex; justify-content:center; min-height:0; flex:0 1 auto}
+  .run .rfig svg{
+    width:auto; height:clamp(150px,30vh,260px); max-width:88vw;
+    display:block; overflow:visible;
+  }
+  .ftorso,.fleg,.farm,.ffoot{fill:none; stroke:var(--ink); stroke-linecap:round; stroke-linejoin:round}
+  .ftorso{stroke-width:17}
+  .fleg{stroke-width:14}
+  .farm{stroke-width:11}
+  .ffoot{stroke-width:9}
+  .fhead{fill:var(--ink)}
+  .ffar{opacity:.34}
+  .fimp{stroke:var(--ember); fill:none; stroke-linecap:round}
+  .fimp-f{fill:var(--ember)}
+  .fground{stroke:var(--line2)}
+  .run.rest .ftorso,.run.rest .fleg,.run.rest .farm,.run.rest .ffoot{stroke:var(--faint)}
+  .run.rest .fhead{fill:var(--faint)}
+  .run.rest .fimp{stroke:var(--line2)}
+  .run.rest .fimp-f{fill:var(--line2)}
   .run .rname{font-family:var(--serif); font-size:clamp(27px,7vw,44px); font-weight:600; margin:0; letter-spacing:-.015em; line-height:1.14}
   .run .rdose{font-family:var(--mono); font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--ember); margin:0}
   .run .rclock{
@@ -204,6 +223,7 @@
     <span class="rleft" id="rleft"></span>
   </div>
   <div class="rmid">
+    <div class="rfig"><svg id="rsvg" viewBox="0 0 200 250" aria-hidden="true"></svg></div>
     <p class="rdose" id="rdose"></p>
     <h2 class="rname" id="rname"></h2>
     <p class="rclock" id="rclock">0:00</p>
@@ -219,6 +239,7 @@
 </div>
 
 <script src="library.js"></script>
+<script src="figure.js"></script>
 <script>
 (function(){
   "use strict";
@@ -244,6 +265,16 @@
   var PERSIDE = /lunge|split squat|step-up|single|one arm|one-arm|side plank|suitcase|pistol|cossack/i;
 
   var B = {min:15, foc:"full", int:"mod", kit:"gym", lv:2, seed:1};
+
+  /* The drawings are an enhancement. If figure.js is missing the session must
+     still build, so everything that touches it goes through these. */
+  function poseKey(n, f){
+    return (typeof poseFor === "function") ? poseFor(n, f) : "stand";
+  }
+  function poseSvg(key, t){
+    return (typeof figureFrame === "function") ? figureFrame(key, t) : "";
+  }
+  var HASFIG = (typeof figureFrame === "function");
 
   /* ---------- helpers ---------- */
   function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
@@ -433,6 +464,7 @@
       return {
         phase:"main", title:e.n, cue:e.cues[0], flag:e.flag || "",
         dose:dose(e, secs, I), tag:tag || "", prev:prev,
+        pose:poseKey(e.n, e.f),
         kit:e.kit, segs:segs, ref:e
       };
     }
@@ -597,14 +629,14 @@
     var warm = pickWarm(warmTarget, foc, rnd, ex.map(function(e){ return e.n; }));
     warm.forEach(function(w){
       blocks.push({
-        phase:"warm", title:w.n, cue:w.cue, dose:w.secs + " seconds",
+        phase:"warm", title:w.n, cue:w.cue, dose:w.secs + " seconds", pose:poseKey(w.n, null),
         segs:[{label:w.n, secs:w.secs, type:"work", cue:w.cue}]
       });
     });
 
     var cool = pickCool(coolTarget, foc, rnd);
     var coolBlocks = cool.map(function(f){
-      return {phase:"cool", title:f.n, cue:f.cue, dose:f.secs + " seconds",
+      return {phase:"cool", title:f.n, cue:f.cue, dose:f.secs + " seconds", pose:poseKey(f.n, null),
               segs:[{label:f.n, secs:f.secs, type:"rest", cue:f.cue}]};
     });
 
@@ -821,7 +853,8 @@
       b.segs.forEach(function(sg){
         R.segs.push({label:sg.label, secs:sg.secs, type:sg.type, cue:sg.cue || b.cue || "",
                      phase:b.phase, dose:sg.type === "work" ? b.dose : "",
-                     prev:sg.type === "work" ? (b.prev || "") : "", tag:b.tag || ""});
+                     prev:sg.type === "work" ? (b.prev || "") : "",
+                     pose:b.pose || "stand", tag:b.tag || ""});
       });
     });
     R.i = 0; R.paused = false;
@@ -834,6 +867,38 @@
     loadSeg();
     if(R.tick) clearInterval(R.tick);
     R.tick = setInterval(paint, 200);
+  }
+
+  /* The figure moves at the tempo the plan assumes, not at whatever looks
+     lively. A drawing that cycles faster than you should be lifting is an
+     instruction to rush. On rests it holds the start position. */
+  var FIGA = {key:"stand", moving:false, t0:0, raf:null};
+
+  function drawFigure(){
+    var el = document.getElementById("rsvg");
+    if(!el) return;
+    var t = 0;
+    if(FIGA.moving && !R.paused){
+      var cycle = TEMPO * 2 * 1000;
+      var phase = ((Date.now() - FIGA.t0) % cycle) / cycle;
+      t = phase < 0.5 ? phase * 2 : (1 - phase) * 2;
+      t = t * t * (3 - 2 * t);
+    }
+    el.innerHTML = poseSvg(FIGA.key, t);
+    if(FIGA.moving) FIGA.raf = requestAnimationFrame(drawFigure);
+  }
+
+  function setFigure(key, moving){
+    if(!HASFIG){
+      var box = document.querySelector(".rfig");
+      if(box) box.style.display = "none";
+      return;
+    }
+    if(FIGA.raf){ cancelAnimationFrame(FIGA.raf); FIGA.raf = null; }
+    FIGA.key = key || "stand";
+    FIGA.moving = !!moving;
+    FIGA.t0 = Date.now();
+    drawFigure();
   }
 
   function loadSeg(){
@@ -853,6 +918,7 @@
     document.getElementById("rcue").textContent = sg.cue || "";
     var nx = R.segs[R.i + 1];
     document.getElementById("rnext").innerHTML = nx ? "Next: <b>" + nx.label + "</b>" : "Last one.";
+    setFigure(sg.pose, sg.type === "work");
     paint();
   }
 
@@ -880,6 +946,7 @@
 
   function finishRun(){
     if(R.tick){ clearInterval(R.tick); R.tick = null; }
+    setFigure("stand", false);
     beep(660, 0.14);
     setTimeout(function(){ beep(880, 0.22); }, 170);
     document.getElementById("rphase").textContent = "Finished";
@@ -907,6 +974,8 @@
 
   function stopRun(){
     if(R.tick){ clearInterval(R.tick); R.tick = null; }
+    if(FIGA.raf){ cancelAnimationFrame(FIGA.raf); FIGA.raf = null; }
+    FIGA.moving = false;
     if(R.wake && R.wake.release){ try{ R.wake.release(); }catch(e){} R.wake = null; }
     document.getElementById("run").classList.remove("on");
     document.body.style.overflow = "";
