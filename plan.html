@@ -24,6 +24,30 @@
   .volrow .vl{display:flex; justify-content:space-between; gap:10px; font-size:14px}
   .volrow .vl span:last-child{font-family:var(--mono); font-size:12.5px; color:var(--dim)}
   .logform{display:grid; grid-template-columns:1.6fr .8fr .8fr .8fr auto; gap:10px; align-items:end}
+  .hintline{color:var(--faint); font-size:13px; margin:0}
+  .btnrow{display:flex; flex-wrap:wrap; gap:10px}
+  #bwtog.on, #unittog.on{border-color:var(--steel); color:var(--steel)}
+  .resttimer{
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+    border:1px solid var(--line2); border-left:3px solid var(--steel);
+    background:var(--sunk); border-radius:4px; padding:12px 14px; margin:4px 0 0;
+  }
+  .resttimer .rt{
+    font-family:var(--mono); font-size:26px; color:var(--steel);
+    font-variant-numeric:tabular-nums; line-height:1;
+  }
+  .resttimer .rl{font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--faint)}
+  .resttimer.done .rt{color:var(--good)}
+  .resttimer button{min-height:44px}
+  .plates{display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 10px}
+  .plates span{
+    font-family:var(--mono); font-size:13px; letter-spacing:.04em;
+    border:1px solid var(--ember); color:var(--ember);
+    border-radius:3px; padding:8px 12px;
+  }
+  .platesum{color:var(--dim); font-size:14.5px; margin:0}
+  .platesum b{color:var(--ink); font-weight:600}
+  .platewarn{color:#f0b8b1; font-size:14px; margin:8px 0 0}
   .logform label{font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); display:block; margin:0 0 5px}
   .exrow{border-top:1px solid var(--line); padding:14px 0}
   .exrow:first-child{border-top:0}
@@ -88,6 +112,76 @@
 
 <div class="hrule"></div>
 
+<p class="sech">Logbook</p>
+<div class="panel">
+  <p id="storenote" class="cnote" style="margin-bottom:14px"></p>
+  <div class="logform">
+    <div class="wide">
+      <label for="lname">Exercise</label>
+      <input type="text" id="lname" list="allex" placeholder="Back squat" autocomplete="off">
+      <datalist id="allex"></datalist>
+    </div>
+    <div><label for="lw">Weight <span id="unitlab">kg</span></label><input type="number" id="lw" step="0.5" min="0" placeholder="100"></div>
+    <div><label for="lr">Reps</label><input type="number" id="lr" step="1" min="1" placeholder="5"></div>
+    <div><label for="lrir">Reps left</label><input type="number" id="lrir" step="1" min="0" placeholder="2"></div>
+    <div class="wide"><p class="hintline">Reps left means how many more you could honestly have done before your technique broke. Two is a good habit, zero means you could not have done another.</p></div>
+    <div class="wide">
+      <div class="btnrow">
+        <button class="btn" type="button" id="addset">Log the set</button>
+        <button class="btn ghost" type="button" id="again" disabled>Same again</button>
+        <button class="btn ghost" type="button" id="bwtog">Bodyweight</button>
+        <button class="btn ghost" type="button" id="unittog">Switch to lb</button>
+      </div>
+    </div>
+    <div class="wide" id="restbox"></div>
+  </div>
+  <p class="hintline" style="margin:14px 0 0">Log the set keeps your numbers in the boxes, so Same again repeats an identical set in one tap. Tap Bodyweight for movements with no load.</p>
+</div>
+
+<details class="fold" id="platefold">
+  <summary>
+    <span class="sumlab">What goes on the bar</span>
+    <span class="always">Type a total and it tells you the plates per side, and what the nearest loadable weight is.</span>
+  </summary>
+  <div class="foldbody">
+    <div class="panel">
+      <div class="logform">
+        <div><label for="ptarget">Target total</label><input type="number" id="ptarget" step="0.5" min="0" placeholder="100"></div>
+        <div><label for="pbar">Bar weighs</label><input type="number" id="pbar" step="0.5" min="0" value="20"></div>
+        <div class="wide"><p class="hintline">Assumes a pair of every plate you own. Standard kilo plates: 25, 20, 15, 10, 5, 2.5, 1.25. Pound plates: 45, 35, 25, 10, 5, 2.5.</p></div>
+      </div>
+      <div id="plateout"></div>
+    </div>
+  </div>
+</details>
+
+<div id="fromsession"></div>
+<div id="todaybox"></div>
+<div id="progress"></div>
+<div id="volbox"></div>
+
+<details class="fold">
+  <summary>
+    <span class="sumlab">Your data</span>
+    <span class="always">Backup, restore or delete. This browser only, so a backup is the only copy.</span>
+  </summary>
+  <div class="foldbody">
+<div class="panel">
+  <h3>Your data</h3>
+  <p>Everything lives in this browser only. Copy the text below to keep a backup, or paste a previous backup in and load it.</p>
+  <textarea id="dump" spellcheck="false"></textarea>
+  <div class="btnrow">
+    <button class="btn ghost" type="button" id="refresh">Show current data</button>
+    <button class="btn ghost" type="button" id="download">Download as a file</button>
+    <button class="btn ghost" type="button" id="load">Load from the box</button>
+    <button class="btn danger" type="button" id="clear">Delete everything</button>
+  </div>
+</div>
+  </div>
+</details>
+
+<div class="hrule"></div>
+
 <p class="sech">Build the week</p>
 <div class="controls">
   <div class="crow scrollrow" id="goalchips"><span class="rowlab">Goal</span></div>
@@ -111,51 +205,6 @@
   <h3>Before the first set</h3>
   <p>Five minutes of something that raises your temperature, then a few movements taken gently through the ranges you are about to load, then ramp-up sets on the first big lift, meaning the same movement done light before it is done heavy: roughly half the working weight, then seventy percent, then ninety, a few reps each. That is the whole warm-up.</p>
   <p>Long static stretching before lifting is not useful and can blunt performance. Save it for afterwards if you like it. The evidence linking any warm-up to lower injury rates in a gym is thin, but the injury sites that do show up in the surveys are consistent: shoulder, lower back, knee, and wrist. Those are the joints worth spending your five minutes on.</p>
-</div>
-  </div>
-</details>
-
-<div class="hrule"></div>
-
-<p class="sech">Logbook</p>
-<div class="panel">
-  <p id="storenote" class="cnote" style="margin-bottom:14px"></p>
-  <div class="logform">
-    <div class="wide">
-      <label for="lname">Exercise</label>
-      <input type="text" id="lname" list="allex" placeholder="Back squat" autocomplete="off">
-      <datalist id="allex"></datalist>
-    </div>
-    <div><label for="lw">Weight kg</label><input type="number" id="lw" step="0.5" min="0" placeholder="100"></div>
-    <div><label for="lr">Reps</label><input type="number" id="lr" step="1" min="1" placeholder="5"></div>
-    <div><label for="lrir">Reps left</label><input type="number" id="lrir" step="1" min="0" placeholder="2"></div>
-    <div class="wide"><p style="color:var(--faint); font-size:13px; margin:0">Reps left means how many more you could honestly have done before your technique broke. Two is a good habit, zero means you could not have done another.</p></div>
-    <div class="wide"><button class="btn" type="button" id="addset">Log the set</button></div>
-  </div>
-  <p style="color:var(--faint); font-size:13.5px; margin:14px 0 0">Bodyweight exercises: leave the weight at zero and log reps only. Reps left means how many more you honestly had in you when you stopped.</p>
-</div>
-
-<div id="fromsession"></div>
-<div id="todaybox"></div>
-<div id="progress"></div>
-<div id="volbox"></div>
-
-<details class="fold">
-  <summary>
-    <span class="sumlab">Your data</span>
-    <span class="always">Backup, restore or delete. This browser only, so a backup is the only copy.</span>
-  </summary>
-  <div class="foldbody">
-<div class="panel">
-  <h3>Your data</h3>
-  <p>Everything lives in this browser only. Copy the text below to keep a backup, or paste a previous backup in and load it.</p>
-  <textarea id="dump" spellcheck="false"></textarea>
-  <div class="btnrow">
-    <button class="btn ghost" type="button" id="refresh">Show current data</button>
-    <button class="btn ghost" type="button" id="download">Download as a file</button>
-    <button class="btn ghost" type="button" id="load">Load from the box</button>
-    <button class="btn danger" type="button" id="clear">Delete everything</button>
-  </div>
 </div>
   </div>
 </details>
@@ -404,6 +453,50 @@
   }
   function pad(n){ return n < 10 ? "0" + n : "" + n; }
 
+  /* ---------- plate maths ----------
+     The thing you actually want standing at a loaded bar. */
+  var PLATES_KG = [25, 20, 15, 10, 5, 2.5, 1.25];
+  var PLATES_LB = [45, 35, 25, 10, 5, 2.5];
+
+  function drawPlates(){
+    var host = document.getElementById("plateout");
+    var target = parseFloat(document.getElementById("ptarget").value);
+    var bar = parseFloat(document.getElementById("pbar").value);
+    if(isNaN(bar)) bar = 0;
+    if(isNaN(target) || target <= 0){ host.innerHTML = ""; return; }
+
+    var u = unitName();
+    var set = UNIT.lb ? PLATES_LB : PLATES_KG;
+    var smallest = set[set.length - 1];
+
+    if(target < bar){
+      host.innerHTML = '<p class="platewarn">That is less than the bar on its own.</p>';
+      return;
+    }
+    var perSide = (target - bar) / 2;
+    var use = [], left = perSide;
+    set.forEach(function(pl){
+      var k = Math.floor((left + 1e-9) / pl);
+      for(var i = 0; i < k; i++) use.push(pl);
+      left -= k * pl;
+    });
+    var loaded = bar + (perSide - left) * 2;
+    var chips = use.length
+      ? use.map(function(pl){ return '<span>' + pl + '</span>'; }).join("")
+      : '<span>bar only</span>';
+
+    var h = '<div class="plates">' + chips + '</div>';
+    h += '<p class="platesum">Per side, largest first. Total on the bar: <b>' +
+         (Math.round(loaded * 100) / 100) + ' ' + u + '</b>.</p>';
+    if(left > 0.001){
+      h += '<p class="platewarn">You cannot make exactly ' + target + ' ' + u +
+           ' with ' + smallest + ' ' + u + ' as your smallest pair. The nearest below is ' +
+           (Math.round(loaded * 100) / 100) + ' ' + u + ', and the nearest above is ' +
+           (Math.round((loaded + smallest * 2) * 100) / 100) + ' ' + u + '.</p>';
+    }
+    host.innerHTML = h;
+  }
+
   /* A session finished in the builder arrives here as a list of names, so the
      only thing left to type is what you actually lifted. */
   function drawFromSession(){
@@ -442,21 +535,146 @@
   }
   drawFromSession();
 
-  document.getElementById("addset").onclick = function(){
+  /* ---------- units ---------- */
+  var UNIT = {lb:false};
+  try{
+    UNIT.lb = window.localStorage.getItem("arjun-strength-unit") === "lb";
+  }catch(e){}
+  var LB = 2.2046226;
+
+  function toStore(v){ return UNIT.lb ? v / LB : v; }      /* kg is what gets stored */
+  function fromStore(v){ return UNIT.lb ? v * LB : v; }
+  function unitName(){ return UNIT.lb ? "lb" : "kg"; }
+  function showWeight(kg){
+    if(!kg) return "";
+    var v = fromStore(kg);
+    return (Math.round(v * 10) / 10) + " " + unitName();
+  }
+
+  function paintUnit(){
+    document.getElementById("unitlab").textContent = unitName();
+    var t = document.getElementById("unittog");
+    t.textContent = UNIT.lb ? "Switch to kg" : "Switch to lb";
+    t.classList.toggle("on", UNIT.lb);
+  }
+
+  document.getElementById("unittog").addEventListener("click", function(){
+    var box = document.getElementById("lw");
+    var cur = parseFloat(box.value);
+    UNIT.lb = !UNIT.lb;
+    try{ window.localStorage.setItem("arjun-strength-unit", UNIT.lb ? "lb" : "kg"); }catch(e){}
+    if(!isNaN(cur) && cur > 0){
+      box.value = Math.round((UNIT.lb ? cur * LB : cur / LB) * 2) / 2;
+    }
+    paintUnit(); syncBar(); render();
+  });
+  paintUnit();
+
+  ["ptarget","pbar"].forEach(function(id){
+    document.getElementById(id).addEventListener("input", drawPlates);
+  });
+  function syncBar(){
+    var bar = document.getElementById("pbar");
+    if(bar && (bar.value === "20" || bar.value === "45")) bar.value = UNIT.lb ? "45" : "20";
+    drawPlates();
+  }
+  syncBar();
+
+  /* ---------- bodyweight ---------- */
+  var BW = false;
+  document.getElementById("bwtog").addEventListener("click", function(){
+    BW = !BW;
+    this.classList.toggle("on", BW);
+    var box = document.getElementById("lw");
+    box.disabled = BW;
+    if(BW){ box.value = ""; box.placeholder = "bodyweight"; }
+    else { box.placeholder = "100"; }
+  });
+
+  /* ---------- the rest timer ----------
+     A phone is unambiguously good at counting down, and until now the only way
+     to get one was to run a whole generated session. */
+  var RT = {end:0, len:0, tick:null};
+
+  function restLen(){
+    var g = GOALS.filter(function(x){ return x.id === B.goal; })[0];
+    if(!g) return 120;
+    var m = String(g.rest).match(/(\d+)/g);
+    if(!m) return 120;
+    var mins = parseInt(m[m.length - 1], 10);
+    return mins <= 10 ? mins * 60 : mins;
+  }
+
+  function paintRest(){
+    var host = document.getElementById("restbox");
+    if(!RT.end){ host.innerHTML = ""; return; }
+    var left = Math.max(0, Math.round((RT.end - Date.now()) / 1000));
+    var done = left === 0;
+    host.innerHTML =
+      '<div class="resttimer' + (done ? " done" : "") + '">' +
+        '<span class="rt">' + mmss(left) + '</span>' +
+        '<span class="rl">' + (done ? "rest is up" : "until your next set") + '</span>' +
+        '<button class="btn ghost" type="button" id="rtadd">+30s</button>' +
+        '<button class="btn ghost" type="button" id="rtoff">Dismiss</button>' +
+      '</div>';
+    document.getElementById("rtadd").onclick = function(){ RT.end += 30000; paintRest(); };
+    document.getElementById("rtoff").onclick = stopRest;
+    if(done && RT.tick){ clearInterval(RT.tick); RT.tick = null; beepRest(); }
+  }
+
+  function beepRest(){
+    try{
+      var ac = new (window.AudioContext || window.webkitAudioContext)();
+      var o = ac.createOscillator(), g2 = ac.createGain();
+      o.frequency.value = 820;
+      g2.gain.setValueAtTime(0.0001, ac.currentTime);
+      g2.gain.exponentialRampToValueAtTime(0.2, ac.currentTime + 0.01);
+      g2.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.35);
+      o.connect(g2); g2.connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.4);
+    }catch(e){}
+  }
+
+  function startRest(){
+    RT.len = restLen();
+    RT.end = Date.now() + RT.len * 1000;
+    if(RT.tick) clearInterval(RT.tick);
+    RT.tick = setInterval(paintRest, 250);
+    paintRest();
+  }
+
+  function stopRest(){
+    if(RT.tick){ clearInterval(RT.tick); RT.tick = null; }
+    RT.end = 0; paintRest();
+  }
+
+  /* ---------- logging ---------- */
+  function logSet(keepNumbers){
     var n = document.getElementById("lname").value.trim();
-    var w = parseFloat(document.getElementById("lw").value) || 0;
+    var raw = parseFloat(document.getElementById("lw").value);
+    var w = BW ? 0 : (isNaN(raw) ? 0 : toStore(raw));
     var r = parseInt(document.getElementById("lr").value, 10);
     var rir = parseInt(document.getElementById("lrir").value, 10);
     if(!n || !r || r < 1){
       alert("An exercise name and a rep count are the minimum.");
-      return;
+      return false;
     }
     if(isNaN(rir) || rir < 0) rir = 0;
-    DATA.sets.push({ d:today(), n:n, w:w, r:r, rir:rir });
+    DATA.sets.push({ d:today(), n:n, w:Math.round(w * 100) / 100, r:r, rir:rir });
     save();
-    document.getElementById("lr").value = "";
-    document.getElementById("lrir").value = "";
+    document.getElementById("again").disabled = false;
+    startRest();
     render();
+    return true;
+  }
+
+  document.getElementById("addset").onclick = function(){ logSet(true); };
+
+  /* Sets two through four are almost always identical to set one. */
+  document.getElementById("again").onclick = function(){
+    var last = DATA.sets[DATA.sets.length - 1];
+    if(!last) return;
+    DATA.sets.push({ d:today(), n:last.n, w:last.w, r:last.r, rir:last.rir });
+    save(); startRest(); render();
   };
 
   function render(){
@@ -477,8 +695,9 @@
     mine.forEach(function(s){
       var idx = DATA.sets.indexOf(s);
       var est = e1rm(s.w, s.r, s.rir);
-      h += '<li><span><b>' + esc(s.n) + '</b> &nbsp; ' + (s.w ? s.w + " kg x " : "") + s.r + ' reps, ' + s.rir + ' left' +
-           (est ? ' &nbsp;&middot;&nbsp; e1RM ' + trim(est.value) + (est.shaky ? " (rough)" : "") : "") +
+      h += '<li><span><b>' + esc(s.n) + '</b> &nbsp; ' + (s.w ? showWeight(s.w) + " x " : "") + s.r + ' reps, ' + s.rir + ' left' +
+           (est ? ' &nbsp;&middot;&nbsp; e1RM ' + trim(fromStore(est.value)) + ' ' + unitName() +
+                  (est.shaky ? " (rough)" : "") : "") +
            '</span><button type="button" data-del="' + idx + '">remove</button></li>';
     });
     h += '</ul></div>';
@@ -534,7 +753,7 @@
 
       h += '<div class="exrow">';
       h += '<div class="eh"><span class="en">' + esc(n) + '</span>' +
-           (best ? '<span class="e1">best e1RM ' + trim(best) + ' kg</span>' : '<span class="e1">bodyweight</span>') + '</div>';
+           (best ? '<span class="e1">best e1RM ' + trim(fromStore(best)) + ' ' + unitName() + '</span>' : '<span class="e1">bodyweight</span>') + '</div>';
       h += '<p class="hist">' + series.slice(-3).map(function(p){
              return p.d.slice(5) + ": " + p.sets.map(function(s){ return (s.w ? s.w + "x" : "") + s.r; }).join(", ");
            }).join("  |  ") + '</p>';

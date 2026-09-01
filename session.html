@@ -38,7 +38,13 @@
     font-family:var(--mono); font-size:11.5px; letter-spacing:.05em;
     color:var(--good); margin:0 0 6px;
   }
-  .blk2 .seeit{margin:8px 0 0}
+  .blk2 .seeit{margin:8px 0 0; display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center}
+  .swapone{
+    font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+    background:none; border:1px solid var(--line2); color:var(--dim);
+    border-radius:4px; padding:0 12px; min-height:44px; cursor:pointer;
+  }
+  .swapone:hover{border-color:var(--steel); color:var(--steel)}
   .blk2 .seeit a{
     font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase;
     color:var(--steel); text-decoration:none; border-bottom:1px solid var(--line2);
@@ -74,7 +80,28 @@
   }
   .run.on{display:flex}
   .run .rtop{display:flex; align-items:center; justify-content:space-between; gap:12px}
-  .run .rphase{font-family:var(--mono); font-size:11.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint)}
+  .run .rphase{
+    font-family:var(--mono); font-size:11.5px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--faint); background:none; border:0; padding:10px 0; cursor:pointer;
+    text-align:left; min-height:44px;
+  }
+  .run .rphase::after{content:" \2261"; color:var(--steel)}
+  .run .rlist{
+    position:absolute; inset:0; z-index:2; background:var(--bg);
+    overflow-y:auto; padding:20px 18px 24px; display:none;
+  }
+  .run .rlist.on{display:block}
+  .run .rlist h3{font-family:var(--serif); font-size:20px; margin:0 0 14px; font-weight:600}
+  .run .rlist ol{list-style:none; margin:0; padding:0}
+  .run .rlist li{
+    display:grid; grid-template-columns:52px 1fr; gap:12px;
+    border-top:1px solid var(--line); padding:11px 0; color:var(--dim); font-size:14.5px;
+  }
+  .run .rlist li .c{font-family:var(--mono); font-size:12px; color:var(--faint)}
+  .run .rlist li.now{color:var(--ink)}
+  .run .rlist li.now .c{color:var(--steel)}
+  .run .rlist li.past{opacity:.45}
+  .run .rlist .close{margin-top:18px}
   .run .rleft{font-family:var(--mono); font-size:11.5px; letter-spacing:.1em; color:var(--faint)}
   .run .rmid{flex:1; display:flex; flex-direction:column; justify-content:center; text-align:center; gap:14px; min-height:0}
   .run .rfig{display:flex; justify-content:center; min-height:0; flex:0 1 auto}
@@ -110,7 +137,7 @@
   .run.rest .rname{color:var(--dim)}
   .run .rprog{height:4px; background:var(--sunk); border-radius:999px; overflow:hidden; margin:0 0 16px}
   .run .rprog span{display:block; height:100%; background:var(--steel); transition:width .25s linear}
-  .run .rbtns{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px}
+  .run .rbtns{display:grid; grid-template-columns:.7fr 1.2fr .7fr 1fr; gap:8px}
   .run .rbtns button{min-height:52px}
   .run .rdone{text-align:center; padding:20px 0}
 
@@ -219,7 +246,7 @@
 
 <div class="run" id="run" aria-live="polite">
   <div class="rtop">
-    <span class="rphase" id="rphase"></span>
+    <button class="rphase" type="button" id="rphase"></button>
     <span class="rleft" id="rleft"></span>
   </div>
   <div class="rmid">
@@ -230,10 +257,12 @@
     <p class="rcue" id="rcue"></p>
     <p class="rnext" id="rnext"></p>
   </div>
+  <div class="rlist" id="rlist"></div>
   <div class="rprog"><span id="rprog"></span></div>
   <div class="rbtns">
+    <button class="btn ghost" type="button" id="rback" aria-label="Previous">&larr;</button>
     <button class="btn ghost" type="button" id="rpause">Pause</button>
-    <button class="btn ghost" type="button" id="rskip">Skip</button>
+    <button class="btn ghost" type="button" id="rskip" aria-label="Next">&rarr;</button>
     <button class="btn danger" type="button" id="rstop">End</button>
   </div>
 </div>
@@ -264,7 +293,22 @@
   var TIMED = /plank|hold|hang|carry|wall sit|bridge|dead bug|bird dog|l-sit|hollow/i;
   var PERSIDE = /lunge|split squat|step-up|single|one arm|one-arm|side plank|suitcase|pistol|cossack/i;
 
+  var BKEY = "arjun-strength-session-v1";
   var B = {min:15, foc:"full", int:"mod", kit:"gym", lv:2, seed:1};
+  try{
+    var saved = JSON.parse(window.localStorage.getItem(BKEY) || "null");
+    if(saved){
+      ["min","foc","int","kit","lv"].forEach(function(k){
+        if(saved[k] !== undefined) B[k] = saved[k];
+      });
+    }
+  }catch(e){}
+  function remember(){
+    try{
+      window.localStorage.setItem(BKEY, JSON.stringify(
+        {min:B.min, foc:B.foc, int:B.int, kit:B.kit, lv:B.lv}));
+    }catch(e){}
+  }
 
   /* The drawings are an enhancement. If figure.js is missing the session must
      still build, so everything that touches it goes through these. */
@@ -303,6 +347,8 @@
   }
 
   /* Choose n items for a focus, keeping families varied. */
+  var SWAP = {};   /* slot index -> how many times you have swapped it */
+
   function pickWork(n, foc, rnd, circuitKit){
     var p = pool().slice();
     /* A circuit means holding every station at once. In a real gym you cannot
@@ -350,6 +396,30 @@
         if(!tryFill(null, cap)) cap++;
       }
     }
+    /* A swap replaces one slot with the next candidate that fits it, leaving
+       every other movement in the session alone. */
+    chosen = chosen.map(function(e, i){
+      var skips = SWAP[i] || 0;
+      if(!skips) return e;
+      var fam = e.f, alt = e;
+      var tried = 0;
+      for(var j = 0; j < scored.length && tried < skips; j++){
+        var c = scored[j].e;
+        if(c === e || chosen.indexOf(c) > -1) continue;
+        if(c.f !== fam) continue;
+        if(foc.id !== "full" && focusScore(c, foc) < 1) continue;
+        tried++; alt = c;
+      }
+      if(alt === e){
+        for(var k = 0; k < scored.length && tried < skips; k++){
+          var c2 = scored[k].e;
+          if(c2 === e || chosen.indexOf(c2) > -1) continue;
+          if(foc.id !== "full" && focusScore(c2, foc) < 1) continue;
+          tried++; alt = c2;
+        }
+      }
+      return alt;
+    });
     return chosen;
   }
 
@@ -453,6 +523,11 @@
 
     var mainBlocks = [], mainSpent = 0;
 
+    function exIndex(e){
+      for(var i = 0; i < ex.length; i++){ if(ex[i] === e) return i; }
+      return -1;
+    }
+
     function exBlock(e, secs, restSecs, restLabel, tag){
       var prev = prevCache[e.n];
       if(prev === undefined){
@@ -464,7 +539,7 @@
       return {
         phase:"main", title:e.n, cue:e.cues[0], flag:e.flag || "",
         dose:dose(e, secs, I), tag:tag || "", prev:prev,
-        pose:poseKey(e.n, e.f),
+        pose:poseKey(e.n, e.f), slot:exIndex(e),
         kit:e.kit, segs:segs, ref:e
       };
     }
@@ -738,6 +813,13 @@
     h += '<div class="panel"><p><span class="k">' + s.foc.name + ', ' + s.I.name.toLowerCase() +
          '.</span> ' + s.foc.note + '</p></div>';
 
+    var seenSlot = {};
+    s.blocks.forEach(function(b){
+      if(b.phase === "main" && b.slot >= 0 && !seenSlot[b.slot]){
+        seenSlot[b.slot] = 1; b.firstOfSlot = true;
+      }
+    });
+
     var t = 0, lastPhase = "";
     var phaseName = {warm:"Warm-up", main:"The work", cool:"Cool-down"};
     var phaseSecs = {warm:s.warmSecs, main:s.mainSecs, cool:s.coolSecs};
@@ -762,7 +844,9 @@
                (b.prev ? '<p class="prev">' + b.prev + '</p>' : '') +
                '<p class="cue">' + b.cue + '</p>' +
                (b.phase === "main" ? '<p class="seeit"><a href="' + videoUrl(b.title) +
-                  '" target="_blank" rel="noopener noreferrer">Watch how it is done &nearr;</a></p>' : '') +
+                  '" target="_blank" rel="noopener noreferrer">Watch how it is done &nearr;</a>' +
+                  (b.firstOfSlot ? '<button class="swapone" type="button" data-slot="' + b.slot +
+                     '">Swap this one</button>' : '') + '</p>' : '') +
                (b.flag ? '<p class="warnline">' + b.flag + '</p>' : '') +
                (restSeg ? '<p class="rests">' + restSeg.label + ' &middot; ' + restSeg.secs + 's</p>' : '') +
              '</div>' +
@@ -792,6 +876,13 @@
     }
 
     host.innerHTML = h;
+    [].forEach.call(host.querySelectorAll(".swapone"), function(btn){
+      btn.addEventListener("click", function(){
+        var i = parseInt(btn.getAttribute("data-slot"), 10);
+        SWAP[i] = (SWAP[i] || 0) + 1;
+        render();
+      });
+    });
     document.getElementById("start").addEventListener("click", startRun);
     document.getElementById("copy").addEventListener("click", copyPlan);
   }
@@ -978,6 +1069,7 @@
     FIGA.moving = false;
     if(R.wake && R.wake.release){ try{ R.wake.release(); }catch(e){} R.wake = null; }
     document.getElementById("run").classList.remove("on");
+    document.getElementById("rlist").classList.remove("on");
     document.body.style.overflow = "";
   }
 
@@ -986,6 +1078,36 @@
     this.textContent = R.paused ? "Resume" : "Pause";
     if(!R.paused) R.endAt = Date.now() + R.left * 1000;
   });
+  document.getElementById("rback").addEventListener("click", function(){
+    R.i = Math.max(0, R.i - 1);
+    R.paused = false;
+    document.getElementById("rpause").textContent = "Pause";
+    loadSeg();
+  });
+
+  /* Mid-session you cannot see what is left without ending the session. */
+  function drawList(){
+    var host = document.getElementById("rlist");
+    var rows = R.segs.map(function(sg, i){
+      var cls = i === R.i ? "now" : (i < R.i ? "past" : "");
+      var start = 0;
+      for(var j = 0; j < i; j++) start += R.segs[j].secs;
+      return '<li class="' + cls + '"><span class="c">' + mmss(start) + '</span>' +
+             '<span>' + sg.label + (sg.type === "rest" ? "" : "") + '</span></li>';
+    }).join("");
+    host.innerHTML = '<h3>The rest of the session</h3><ol>' + rows + '</ol>' +
+      '<button class="btn ghost close" type="button" id="rlistclose">Back to the timer</button>';
+    document.getElementById("rlistclose").onclick = function(){ host.classList.remove("on"); };
+    var cur = host.querySelector("li.now");
+    if(cur && cur.scrollIntoView) cur.scrollIntoView({block:"center"});
+  }
+
+  document.getElementById("rphase").addEventListener("click", function(){
+    var host = document.getElementById("rlist");
+    if(host.classList.contains("on")){ host.classList.remove("on"); return; }
+    drawList(); host.classList.add("on");
+  });
+
   document.getElementById("rskip").addEventListener("click", function(){
     R.i++; R.paused = false;
     document.getElementById("rpause").textContent = "Pause";
@@ -995,6 +1117,8 @@
   document.addEventListener("keydown", function(e){
     if(!document.getElementById("run").classList.contains("on")) return;
     if(e.key === "Escape") stopRun();
+    if(e.key === "ArrowLeft") document.getElementById("rback").click();
+    if(e.key === "ArrowRight") document.getElementById("rskip").click();
     if(e.key === " "){ e.preventDefault(); document.getElementById("rpause").click(); }
   });
 
@@ -1011,6 +1135,7 @@
       }
       b.addEventListener("click", function(){
         set(it.val);
+        remember();
         [].forEach.call(el.querySelectorAll(".chip"), function(x){ x.classList.remove("on"); });
         b.classList.add("on");
         render();
@@ -1033,6 +1158,7 @@
 
   document.getElementById("reshuffle").addEventListener("click", function(){
     B.seed = (B.seed + 1) % 9973;
+    SWAP = {};
     render();
   });
 
